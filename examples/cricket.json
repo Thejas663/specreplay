@@ -1,0 +1,39 @@
+{
+  "requirements": [
+    { "id": "R1", "text": "Reject overlapping bookings for the same cricket net." },
+    { "id": "R2", "text": "Allow cancellation at least 24 hours before practice." },
+    { "id": "R3", "text": "Notify the captain when a booking is confirmed." }
+  ],
+  "artifacts": [
+    {
+      "id": "S1",
+      "kind": "spec",
+      "text": "Reject a new booking when its time overlaps an existing booking for the same net.",
+      "evidence": [{ "requirementId": "R1", "quote": "Reject overlapping bookings for the same cricket net." }]
+    },
+    {
+      "id": "T1",
+      "kind": "test",
+      "text": "Book net 3 from 6 to 7 pm. A second booking for net 3 from 6:30 to 7:30 pm must be rejected.",
+      "evidence": [{ "requirementId": "R1", "quote": "Reject overlapping bookings for the same cricket net." }]
+    },
+    {
+      "id": "T2",
+      "kind": "test",
+      "text": "Cancel exactly 24 hours before practice. Expect success and a full refund.",
+      "evidence": [{ "requirementId": "R2", "quote": "Allow cancellation at least 24 hours before practice." }]
+    },
+    {
+      "id": "T3",
+      "kind": "test",
+      "text": "After confirmation, check the captain's SMS inbox.",
+      "evidence": [{ "requirementId": "R3", "quote": "Send an SMS to the captain." }]
+    },
+    {
+      "id": "T4",
+      "kind": "test",
+      "text": "A guest booking requires a deposit.",
+      "evidence": [{ "requirementId": "R9", "quote": "Collect a deposit." }]
+    }
+  ]
+}

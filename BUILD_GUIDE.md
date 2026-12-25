@@ -1,0 +1,104 @@
+# SpecReplay · implementation prompts
+
+Build a developer tool that answers one question after a requirement changes. Which generated tests and specifications should a reviewer revisit, and why?
+
+**Continue with Prompt 03.** Open the existing `specreplay-mcp` folder in Antigravity. Paste one block into Codex at a time. The app and the editor integration use the same TypeScript logic. Keep the folder, package name and MCP server identifier stable.
+
+| Milestone | Ship when |
+| --- | --- |
+| 01 · Local verification | Complete. Nine tests passed and the local demo ran twice against different rule snapshots. |
+| 02 · Impact analysis | Complete. All 24 tests passed. The tournament edit flags T2 even though its quote survives. |
+| 03 · Review workspace | A reviewer can load an example or import data, edit a rule and inspect the affected items. |
+| 04 · Decisions and export | A reviewer can record a decision and export a useful Markdown summary for a pull request. |
+| 05 · Editor connection | The Codex extension invokes both real tools on the same example. |
+| 06 · Release checks | A fresh installation passes checks and the sample workflow runs from start to finish. |
+
+The first usable product is 02–04. Keep raw study runs, model comparisons and scoring in the research workflow. The product can review exported inputs from either workflow.
+
+## Prompt 02 · Build change-impact analysis
+
+```text
+Read AGENTS.md and docs/PROGRESS.md. Implement the full change-impact feature in this repository now. Use Node 24 for this session. Preserve audit_trace and the current demo.
+
+Add a pure reviewChanges function and a read-only review_changes MCP tool. Reuse the existing Zod schemas. Accept {previous: <complete trace>, nextRequirements: <array of requirements>}. Validate unique IDs per snapshot and allow an empty next snapshot. Do not mutate inputs.
+
+Compare full source text by stable ID. Classify added, removed, changed and unchanged IDs. Ignore array reordering. For each changed or removed rule include the old and new text, affected specification and test IDs, and a reason. Deduplicate affected IDs per rule. Preserve broken old citations as separate findings. A surviving quote can still require review. Avoid inferring that a test failed. Return deterministic structured data and a matching text fallback.
+
+Use examples/cricket.json and examples/tournament-requirements.json as a regression pair. Only R2 changes. T2 must be flagged for review while its quote remains exact. T4's old R9 reference is a separate issue. T1 and T3 are unaffected by the edit.
+
+Add focused tests for that pair, a changed number, removals, additions, empty next input, reordering, duplicate IDs, repeated citations and invalid old links. Test discovery and invocation over real stdio. Show both the original replay and the tournament case in npm run demo.
+
+Run npm run check and npm run demo, fix regressions, and update README.md and docs/PROGRESS.md. Return the outcome, changed files, test totals and any blockers in under 150 words. Leave editor settings and Git history alone.
+```
+
+## Prompt 03 · Build the browser workspace
+
+```text
+Implement the SpecReplay browser review workspace in this repository. Read AGENTS.md, docs/PROGRESS.md, src/audit.ts, src/review.ts and both example files. Complete the implementation, run it and fix issues in scope. Work only on Prompt 03.
+
+PRODUCT
+Open directly on a populated comparison using examples/cricket.json as previous and examples/tournament-requirements.json as nextRequirements. Select R2 by default. The first screen should answer three questions at a glance. What changed? Which test needs review? Does its evidence still match?
+
+DESIGN
+Build a compact developer review surface. Use a restrained light theme, charcoal text, thin neutral borders, one deep teal accent for selection and actions, and warm amber for review. Use a readable sans-serif and monospace for IDs. Keep statuses legible without relying on colour. Avoid marketing sections, decorative cards, invented activity and placeholder actions.
+
+Use a slim top bar with SpecReplay, the current dataset name, Import JSON and Reset example. Below it, place a searchable requirement list on the left with All and Changed filters. Include added and removed rules in the changed filter. Let users switch between Change review and Existing issues with real counts. The main pane shows the selected ID, a side-by-side Previous / Proposed text diff, Edit action and linked tests and specifications below. Highlight the actual inserted and deleted words. Make repeated phrases, punctuation, whitespace-only edits and long text readable. On narrow screens stack the diff and make the list easy to reopen. Include visible keyboard focus, accessible labels and working Escape / focus return for any dialogs.
+
+BEHAVIOUR
+- Use the shared reviewChanges({ previous, nextRequirements }) result as the source of truth. Reuse auditTrace and quoteStatus only where needed. Keep display diff logic separate from impact classification.
+- Show distinct statuses for review and quotation. In the initial view highlight only the added tournament exception. Show T2 as Needs review and Quote still matches. Show the test text and its original citation. Never imply semantic correctness, automatically declare failures or invent AI findings.
+- Resolve each citation through artifactId and the zero-based evidenceIndex into previous.artifacts. Group multiple links under one artifact per requirement and keep all quotes accessible. Count distinct affected artifact IDs globally. Keep the two original citation problems, T3 and T4, under Existing issues. Display them as previous findings even if subsequently repaired.
+- Let users add, edit, remove and restore proposed rules. Preserve the original trace. Use explicit Apply and Cancel actions and recompute the result immediately on Apply. Keep selection valid when filters or snapshots change. Support empty proposals, no changes, uncited changes, unknown sources and removed rules with null newText.
+- Import a previous trace object and a proposed requirements array from local JSON files. Validate the pair atomically with the shared schemas. Show actionable field errors, retain the last valid comparison on failure and render all imported strings as text. Restore the original tournament example with Reset example. Avoid losing unsaved edits silently.
+- Keep all processing in the browser. Defer reviewer verdicts, persistence and export to Prompt 04.
+
+ENGINEERING
+Use React, TypeScript, Vite and the existing npm lockfile. Use Node 24 for this session. Keep browser-specific files and type checking separate from the existing Node entry points. Reuse the existing core without changing either MCP contract. Keep Node built-ins, MCP packages and server code out of the browser bundle. Use minimal dependencies, no backend, no API key, no external data service. Add npm run dev and npm run build. Include browser type checking and focused regression tests in npm run check. Preserve npm start, npm run demo and npm run config.
+
+VERIFY
+Run npm run check, npm run demo and npm run build. Keep the 24 existing tests passing. Exercise the following scenarios with the real UI where possible.
+1. Tournament example: R2 changes, only T2 needs review, exact quote persists, two pre-existing issues.
+2. Replace R2 with the original sentence using 12 instead of 24 hours. T2's quote now mismatches.
+3. Restore the exact original R2 text. Zero changed rules, zero affected artifacts, two existing issues.
+4. Import a duplicate ID or malformed JSON. The old comparison stays usable.
+5. Import an empty proposed array. Every original requirement is removed without a rendering error.
+6. Reset the example. Check search, keyboard navigation, desktop around 1440 px and mobile around 390 px. Fix clipping, overflow, unreadable diffs and console errors.
+
+Start the local dev server on loopback and verify its URL. Capture desktop and mobile screenshots if browser access is available. If a check cannot run, state exactly which check remains unverified. Update README.md and docs/PROGRESS.md with actual results and set the next milestone to Prompt 04 only after this scope passes. Leave Git history, deployment and editor settings alone. Return a concise summary, running URL, test and build results, screenshots if available and blockers.
+```
+
+## Prompt 04 · Complete a real review
+
+```text
+Implement human review decisions in the existing SpecReplay workspace. Allow a reviewer to mark each affected item Pending, Still valid, Update needed or Needs clarification, with a short optional note. Keep machine evidence status visible separately. Group decisions by rule and artifact. Invalidate a previous decision if its source, new rule, artifact text or citation changes. Preserve unrelated decisions. Show a clear warning before discarding unsaved decisions.
+
+Add a downloadable Markdown pull-request summary containing the rule diff, affected items, reasons, original broken citations, decisions, notes and unresolved count. Escape special characters and keep all imported text inert. Add a versioned JSON review export and re-import for resuming a local review. Reject malformed or incompatible state without losing the open review.
+
+Test a saved decision, stale decision invalidation, a round trip, empty results, duplicate links, and text containing HTML and Markdown delimiters. Verify the exported summary against the tournament example. Run all checks, demo and build. Update README.md and docs/PROGRESS.md. Report the completed flow, tests and blockers.
+```
+
+## Prompt 05 · Verify the editor connection
+
+```text
+Use Node 24 for this session. Run npm run config and verify the absolute executable and server paths. Use the generated Codex TOML block. Merge only the specreplay entry into the project-local .codex/config.toml, preserving all unrelated settings. Ensure this local file is ignored by Git. Leave global settings and the native Antigravity agent configuration alone. If writing is restricted, return the exact block and destination for manual setup. Report the configuration status and any restart needed.
+```
+
+After restarting the extension in this project, use a fresh Codex session for the live check.
+
+```text
+Invoke the registered specreplay MCP tools. Send examples/cricket.json to audit_trace. Then send that same trace as previous and examples/tournament-requirements.json as nextRequirements to review_changes. Compare the actual findings with the browser example. Return the tool names, affected IDs, citation status and any discrepancy. If either tool is unavailable, give the exact connection error. Only mark the live integration verified in docs/PROGRESS.md after both tool calls succeed.
+```
+
+## Prompt 06 · Verify the release candidate
+
+```text
+Review the actual repository as a release candidate. Verify the Git root matches the project before inspecting status. Check for accidental private data, tokens or local paths without printing sensitive content. Make a disposable clean copy of the intended source files outside the working tree. Install from the lockfile with Node 24, run the complete test suite, MCP demo and production web build. Confirm the tournament example works through the user interface and via MCP. Fix reproducible defects with focused regression tests.
+
+Add a minimal read-only GitHub Actions workflow for those checks. Reconcile README.md with actual behaviour and include the working example, screenshots only if captured, commands, known limitations and current status. Keep published study claims out of sample results. Update docs/PROGRESS.md. Report local checks separately from any remote CI results. Leave commits, pushes and deployment to a separate request.
+```
+
+## Recovery prompt
+
+```text
+Read AGENTS.md and docs/PROGRESS.md. Reproduce the first failure in the current milestone. Locate its cause, apply the smallest in-scope fix, add regression coverage where appropriate and rerun the failing command plus relevant checks. Preserve existing work and keep changes local. Return the fix, actual verification and any concrete blocker.
+```

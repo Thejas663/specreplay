@@ -1,0 +1,5 @@
+[
+  { "id": "R1", "text": "Reject overlapping bookings for the same cricket net." },
+  { "id": "R2", "text": "Allow cancellation at least 24 hours before practice. Tournament bookings are exempt." },
+  { "id": "R3", "text": "Notify the captain when a booking is confirmed." }
+]
