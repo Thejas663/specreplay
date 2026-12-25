@@ -5,9 +5,17 @@ Read README.md and docs/PROGRESS.md first. Use the requested numbered prompt in 
 ## How to collaborate
 
 - Implement the requested milestone end to end. Inspect the existing work, make routine reversible decisions, run the checks, and fix regressions in scope. Stop for an unresolved product decision, missing permission, or a concrete blocker.
-- Keep changes inside this project. Verify the Git root equals the project root before staging anything. Leave commits, pushes, publishing, billing and global editor settings to the owner unless specifically requested.
+- Keep changes inside this project. Leave deployment, publishing, billing and global editor settings to the owner unless specifically requested.
 - Preserve existing work. Use synthetic examples. Never use credentials, private research material or unreviewed local data in public fixtures.
 - For implementation work, update docs/PROGRESS.md with observed results and the next prompt number. Reply briefly with the outcome, changed files, checks run and blockers. Respect read-only tasks.
+
+## Git workflow
+
+- Before staging, verify that `git rev-parse --show-toplevel` matches the project directory. Inspect the branch, working tree and index. Preserve unrelated user changes, including anything already staged.
+- Use Conventional Commits. Split meaningful completed changes into separate commits where practical. Run the relevant checks before each commit. Stage only reviewed files or hunks and inspect `git diff --cached` and `git diff --cached --check`. Never commit credentials, secrets, private research data or raw experiment outputs.
+- Commit and push each completed, verified implementation milestone to the private GitHub repository `Thejas663/specreplay`. Verify the destination and visibility before pushing and confirm the remote branch contains the commit afterward. Keep Git configuration repository-local and use the verified GitHub identity for `Thejas663`.
+- Never force push, rewrite history, delete branches or change repository visibility without explicit permission. If a push is blocked, preserve the local commit and report the blocker.
+- Include each commit hash and push status in every completed implementation response. If no commit was created, state why and report that nothing was pushed.
 
 ## Engineering rules
 

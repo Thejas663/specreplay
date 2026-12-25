@@ -2,7 +2,7 @@
 
 ## 01 · Local verification complete
 
-- Git root verified as the specreplay-mcp project folder. The initial files are uncommitted.
+- Git root verified as the specreplay-mcp project folder. The initial files were uncommitted at this stage.
 - Node 24.12.0 passed the TypeScript check and nine tests, including a real MCP client and server over stdio.
 - The original demo and the 24-to-12-hour replay completed with `audit_trace`.
 - The editor connection remains unverified. Local terminal results cover the SDK client.
@@ -49,6 +49,12 @@ C • Tournament exception added to the original policy
   Existing issue T3 → R3   quote_mismatch
   Existing issue T4 → R9   unknown_requirement
 ```
+
+## Private GitHub checkpoint
+
+- The first checkpoint, `53863e0`, contains the completed work from Prompts 01 and 02. GitHub confirmed `Thejas663` as author and committer. Local `main` tracks `origin/main` in the private [Thejas663/specreplay](https://github.com/Thejas663/specreplay) repository.
+- Node 24.12.0 passed `npm run check` (24 tests) and `npm run demo` before the initial commit. The staged files passed the credential and personal-path scan.
+- Follow the [Git workflow](../AGENTS.md#git-workflow) when shipping each subsequent milestone.
 
 ## 03 · Next build
 

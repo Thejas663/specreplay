@@ -15,6 +15,16 @@ Build a developer tool that answers one question after a requirement changes. Wh
 
 The first usable product is 02–04. Keep raw study runs, model comparisons and scoring in the research workflow. The product can review exported inputs from either workflow.
 
+## Shipping each milestone
+
+Follow the [Git workflow in AGENTS.md](AGENTS.md#git-workflow) for every implementation prompt, including recovery work.
+
+1. Verify the project root and inspect existing changes. Preserve unrelated work, including staged changes. Never commit secrets, credentials, private research data or experiment outputs.
+2. Use Conventional Commits and separate meaningful completed changes where practical. Before each commit, run relevant checks, inspect the staged diff and check it for whitespace errors.
+3. Commit and push completed, verified milestones to the private `Thejas663/specreplay` repository. Confirm the branch on GitHub contains the expected commits. Include the commit hashes and push status in every implementation report, with any blocker if a step could not finish.
+
+Never force push, rewrite history, delete branches or change repository visibility without explicit permission. Deployment requires a separate request.
+
 ## Prompt 02 · Build change-impact analysis
 
 ```text
@@ -28,7 +38,7 @@ Use examples/cricket.json and examples/tournament-requirements.json as a regress
 
 Add focused tests for that pair, a changed number, removals, additions, empty next input, reordering, duplicate IDs, repeated citations and invalid old links. Test discovery and invocation over real stdio. Show both the original replay and the tournament case in npm run demo.
 
-Run npm run check and npm run demo, fix regressions, and update README.md and docs/PROGRESS.md. Return the outcome, changed files, test totals and any blockers in under 150 words. Leave editor settings and Git history alone.
+Run npm run check and npm run demo, fix regressions, and update README.md and docs/PROGRESS.md. Return the outcome, changed files, test totals and any blockers in under 150 words. Leave editor settings alone.
 ```
 
 ## Prompt 03 · Build the browser workspace
@@ -64,7 +74,7 @@ Run npm run check, npm run demo and npm run build. Keep the 24 existing tests pa
 5. Import an empty proposed array. Every original requirement is removed without a rendering error.
 6. Reset the example. Check search, keyboard navigation, desktop around 1440 px and mobile around 390 px. Fix clipping, overflow, unreadable diffs and console errors.
 
-Start the local dev server on loopback and verify its URL. Capture desktop and mobile screenshots if browser access is available. If a check cannot run, state exactly which check remains unverified. Update README.md and docs/PROGRESS.md with actual results and set the next milestone to Prompt 04 only after this scope passes. Leave Git history, deployment and editor settings alone. Return a concise summary, running URL, test and build results, screenshots if available and blockers.
+Start the local dev server on loopback and verify its URL. Capture desktop and mobile screenshots if browser access is available. If a check cannot run, state exactly which check remains unverified. Update README.md and docs/PROGRESS.md with actual results and set the next milestone to Prompt 04 only after this scope passes. Leave editor settings alone. Return a concise summary, running URL, test and build results, screenshots if available and blockers.
 ```
 
 ## Prompt 04 · Complete a real review
@@ -94,7 +104,7 @@ Invoke the registered specreplay MCP tools. Send examples/cricket.json to audit_
 ```text
 Review the actual repository as a release candidate. Verify the Git root matches the project before inspecting status. Check for accidental private data, tokens or local paths without printing sensitive content. Make a disposable clean copy of the intended source files outside the working tree. Install from the lockfile with Node 24, run the complete test suite, MCP demo and production web build. Confirm the tournament example works through the user interface and via MCP. Fix reproducible defects with focused regression tests.
 
-Add a minimal read-only GitHub Actions workflow for those checks. Reconcile README.md with actual behaviour and include the working example, screenshots only if captured, commands, known limitations and current status. Keep published study claims out of sample results. Update docs/PROGRESS.md. Report local checks separately from any remote CI results. Leave commits, pushes and deployment to a separate request.
+Add a minimal read-only GitHub Actions workflow for those checks. Reconcile README.md with actual behaviour and include the working example, screenshots only if captured, commands, known limitations and current status. Keep published study claims out of sample results. Update docs/PROGRESS.md. Report local checks separately from any remote CI results.
 ```
 
 ## Recovery prompt
