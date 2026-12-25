@@ -1,19 +1,52 @@
 # SpecReplay
 
-SpecReplay checks the evidence behind generated software specifications and test cases. Two read-only MCP tools run locally. `audit_trace` checks citations against one snapshot. `review_changes` compares requirements by ID and identifies the specifications and tests to revisit, even when a quote still matches.
+SpecReplay shows which specifications and tests to revisit when a requirement changes. The browser workspace and two read-only MCP tools use the same TypeScript engines. `audit_trace` checks citations against one snapshot. `review_changes` compares full requirement text by ID, even when a quote still matches.
 
 The cricket example includes a cancellation test that cites the policy verbatim and assumes a full refund. The audit checks the quotation. A reviewer decides whether the policy supports the refund.
 
-## Run the demo
+## Run the browser workspace
 
-Use Node.js 24 with npm. Open the project folder in your editor. The folder should contain this README and `package.json`. After extracting the ZIP, run `git init -b main` here if there is no project-local Git repository. Confirm `git rev-parse --show-toplevel` points to this folder before staging files.
+Use Node.js 24 with npm in the folder containing `package.json`.
 
 ```sh
 node --version
 npm ci --ignore-scripts
+npm run dev
+```
+
+Open [the local workspace](http://127.0.0.1:5173/) or the loopback URL printed by Vite if that port is occupied. The browser needs no MCP process. Files and edits stay in memory in the current tab. Reloading starts a fresh example.
+
+![Desktop comparison of R2 with the original T2 citation](docs/screenshots/workspace_desktop.png)
+
+[View the mobile layout](docs/screenshots/workspace_mobile.png)
+
+### Try a review
+
+1. The [cricket trace](examples/cricket.json) opens alongside the [tournament proposal](examples/tournament-requirements.json). R2 adds an exception. Only T2 needs review, even though its entire quote still matches. **Change review** counts distinct affected artifacts across all rules.
+2. Choose **Edit**. Replace the proposal with `Allow cancellation at least 12 hours before practice.` and choose **Apply**. The diff highlights 24 and 12, and T2 now has a quote mismatch.
+3. Open the **…** menu, choose **Restore original** and apply. The proposal now has zero changes. **Existing issues** still shows T3's previous mismatch and T4's missing R9. That count tracks individual previous citations, even if a later proposal repairs them.
+4. Use **+** to add a proposed requirement or **…** to remove one. **Changed** includes added and removed rules. Select a rule to inspect its linked tests and specifications. Expand an artifact to see all its quotes. **Reset example** restores the tournament comparison.
+
+Press `/` to search IDs or text in either snapshot. Use the arrow keys in the list, Enter to select and Escape to close a dialog. On a narrow screen, **Requirements** reopens the list. Changed whitespace runs use visible markers for spaces, tabs and line breaks.
+
+**Import JSON** takes two local files together. The first is a complete trace object with `requirements` and `artifacts`. The second is an array of proposed requirements. An empty array removes every original rule. If parsing or schema validation fails, the workspace keeps the previous comparison. Imported strings render as text. No verdicts, saving or export are available in this milestone.
+
+## Verify the workspace and MCP tools
+
+```sh
 npm run check
 npm run demo
+npm run build
 ```
+
+`check` runs separate Node and browser TypeScript checks, the workspace regression tests and the original core and stdio tests. `build` writes the static browser app to `dist/`. The separate browser suite starts its own loopback server. Install Playwright's Chromium once if it is missing.
+
+```sh
+npx playwright install chromium
+npm run test:browser
+```
+
+### MCP demo
 
 The demo starts a separate server process and discovers both tools over standard input/output (stdio). It audits the original trace, replays the audit with a 12-hour cancellation rule, then compares the **original** trace with the tournament rules. The fixtures stay intact. No API key, model download, web server or database is needed.
 
@@ -46,7 +79,9 @@ Look for a tool call in the agent's activity and compare its output to the origi
 
 ## What runs where
 
-`src/audit.ts` and `src/review.ts` contain the shared Zod schemas and deterministic TypeScript functions. Both can run in a browser without Node.js or MCP. `src/server.ts` exposes them over stdio. `scripts/demo.ts` and `tests/server.test.ts` use real SDK clients with a separate server process. Both tools accept data directly, take no file paths, make no network calls and return structured results with the same JSON as a text fallback.
+`src/audit.ts` and `src/review.ts` contain the shared Zod schemas and deterministic TypeScript functions. The React app under `web/` imports both directly. `web/workspace.ts` groups the results by requirement and artifact, while `web/diff.ts` only controls the visual diff. The browser bundle includes its own Inter fonts and icons.
+
+`src/server.ts` exposes the same core over stdio. `scripts/demo.ts` and `tests/server.test.ts` use real SDK clients with a separate server process. Both tools accept data directly, take no file paths, make no network calls and return structured results with the same JSON as a text fallback.
 
 ### Contract of audit_trace
 
@@ -82,6 +117,6 @@ The comparison follows explicit citations only. Uncited dependencies require ind
 
 ## Build it further
 
-Continue with Prompt 03 in [BUILD_GUIDE.md](BUILD_GUIDE.md) to build the browser review workspace. See [the progress log](docs/PROGRESS.md) for verified results and [the study protocol](docs/RESEARCH.md) before collecting data. All examples are synthetic.
+Prompt 04 in [BUILD_GUIDE.md](BUILD_GUIDE.md) covers review decisions and export. See [the progress log](docs/PROGRESS.md) for verified results and [the study protocol](docs/RESEARCH.md) before collecting data. All examples are synthetic.
 
 Official references: [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) · [Codex MCP](https://developers.openai.com/codex/mcp/) · [Antigravity MCP](https://antigravity.google/docs/mcp/) · [Codex project instructions](https://developers.openai.com/codex/guides/agents-md/).

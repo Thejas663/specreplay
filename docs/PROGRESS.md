@@ -56,13 +56,21 @@ C • Tournament exception added to the original policy
 - Node 24.12.0 passed `npm run check` (24 tests) and `npm run demo` before the initial commit. The staged files passed the credential and personal-path scan.
 - Follow the [Git workflow](../AGENTS.md#git-workflow) when shipping each subsequent milestone.
 
-## 03 · Next build
+## 03 · Browser review workspace complete · 2026-12-25
 
-Run Prompt 03 in [BUILD_GUIDE.md](../BUILD_GUIDE.md). Build the browser review workspace with the shared audit and comparison functions, starting with the tournament example.
+- Implemented in `8616cfd`. Added `index.html`, React components, styles, the logo, browser TypeScript settings and input, diff and comparison helpers in `web/`. Updated `package.json` and `package-lock.json`. Added `tests/workspace.test.ts` and `tests/browser/workspace.test.ts`. Updated the README, build guide and this log with [desktop](screenshots/workspace_desktop.png) and [mobile](screenshots/workspace_mobile.png) captures.
+- The workspace uses the existing schemas, `auditTrace` and `reviewChanges` directly. The two MCP contracts and synthetic fixtures are unchanged. Local edits recalculate the review queue while retaining all original citation problems. Data lives in the current tab only.
+- Node 24.12.0 installed dependencies with `npm ci --ignore-scripts`. `npm run check` passed both TypeScript checks and 34 tests, including all 24 original tests. `npm run demo` passed both MCP tools and all three scenarios. `npm run build` produced `dist/`. Vite reported two nonblocking warnings about Lucide's `use client` directives. The production module list contained both shared engines and no Node built-ins, server code or MCP modules.
+- `npm run test:browser` passed eight Chromium tests covering the tournament exception, 12-hour replay, no changes, duplicate and malformed imports, an empty proposal, proposal editing, reset, keyboard focus and mobile behavior. Long IDs, literal HTML, repeated citations and repaired issues were also checked.
+- Ran `npm run dev -- --strictPort` at `http://127.0.0.1:5173/`. Inspected the 1440 × 900 and 390 × 844 layouts. Tested the production build in Chromium and WebKit with no browser console errors or warnings. Fixed reset retaining filters, a highlight wrapping onto a blank space and outside-tap handling in WebKit.
+- No Prompt 03 blockers. The live editor connection remains a separate Prompt 05 check.
+
+## 04 · Next build
+
+Run Prompt 04 in [BUILD_GUIDE.md](../BUILD_GUIDE.md) for human review decisions and export.
 
 ## Remaining milestones
 
-- [ ] 03 · Import, edit and compare requirements in the browser.
 - [ ] 04 · Record decisions and export a pull-request summary.
 - [ ] 05 · Verify both tool calls in the Codex extension.
 - [ ] 06 · Validate the release from a clean copy and add CI.
