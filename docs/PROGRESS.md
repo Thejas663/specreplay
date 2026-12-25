@@ -81,13 +81,17 @@ C • Tournament exception added to the original policy
 - Inspected desktop and mobile renders from 320 to 1440 pixels wide. Tested the development server at `http://127.0.0.1:5173/` and production preview in Chromium, plus production preview in WebKit and Firefox. Downloads, re-import and invalidation passed across all three engines with no console errors, warnings or horizontal overflow. Fixed an overlapping notification and made stale decisions visible even after collapsing a card.
 - No blockers. Reviews live in the open tab until saved. There is no autosave or reviewer authentication. Download initiation clears the unsaved flag, and browsers cannot guarantee exit prompts or confirm the file reached disk.
 
-## 05 · Next build
+## 05B · Live Codex MCP verification complete · 2026-12-26
 
-Prompt 05 in [BUILD_GUIDE.md](../BUILD_GUIDE.md) covers verification of the live editor connection. It remains unstarted.
+- Invoked both registered `specreplay` tools directly in this Codex session. Each tool's structured result matched its JSON text fallback.
+- `audit_trace` received the complete [cricket trace](../examples/cricket.json). S1, T1 and T2 had exact quotes. R3 lacked exact test evidence. R2 and R3 lacked exact specification evidence.
+- `review_changes` received the same trace as `previous` and the [tournament requirements](../examples/tournament-requirements.json) as `nextRequirements`. Only R2 changed. R1 and R3 stayed unchanged, with no additions or removals. Only T2 needed review and its citation stayed `exact_quote` before and after.
+- The Chromium workspace and [browser report](../examples/tournament-review.md) agreed with the live results. T2 showed **Quote still matches**. T3 → R3 (`quote_mismatch`) and T4 → R9 (`unknown_requirement`) remained under **Existing issues**. Both tools returned `semanticReview: "required"`. A reviewer still needs to assess T2's full-refund expectation.
+- On Node 24.12.0, `npm run check` passed both TypeScript checks and all 52 tests. `npm run test:browser` passed all 14 Chromium tests with loopback access. `npm run demo` separately passed the original, 12-hour and tournament scenarios over stdio.
+- Updated only [BUILD_GUIDE.md](../BUILD_GUIDE.md) and this log. The project-local MCP configuration remains ignored by Git. No blockers.
 
 ## Remaining milestones
 
-- [ ] 05 · Verify both tool calls in the Codex extension.
 - [ ] 06 · Validate the release from a clean copy and add CI.
 
 For each completed milestone record date, changed files, actual commands and results, blockers and the next prompt number.

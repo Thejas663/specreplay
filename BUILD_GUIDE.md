@@ -2,7 +2,7 @@
 
 Build a developer tool that answers one question after a requirement changes. Which generated tests and specifications should a reviewer revisit, and why?
 
-**Continue with Prompt 05.** Open the existing `specreplay-mcp` folder in Antigravity. Paste one block into Codex at a time. The app and the editor integration use the same TypeScript logic. Keep the folder, package name and MCP server identifier stable.
+**Prompt 05 is complete. Prompt 06 is next.** Open the existing `specreplay-mcp` folder in Antigravity. Paste one block into Codex at a time. The app and the editor integration use the same TypeScript logic. Keep the folder, package name and MCP server identifier stable.
 
 | Milestone | Ship when |
 | --- | --- |
@@ -10,7 +10,7 @@ Build a developer tool that answers one question after a requirement changes. Wh
 | 02 · Impact analysis | Complete. All 24 tests passed. The tournament edit flags T2 even though its quote survives. |
 | 03 · Review workspace | Complete. The browser supports local import, proposed edits, word diffs and linked evidence. Desktop and mobile checks passed. |
 | 04 · Decisions and export | Complete. Reviewers can record decisions, resume local JSON files and export a Markdown report. Stale decisions return to Pending. |
-| 05 · Editor connection | The Codex extension invokes both real tools on the same example. |
+| 05 · Editor connection | Complete. Both registered tools ran in Codex and matched the browser example. |
 | 06 · Release checks | A fresh installation passes checks and the sample workflow runs from start to finish. |
 
 The first usable product is 02–04. Keep raw study runs, model comparisons and scoring in the research workflow. The product can review exported inputs from either workflow.
@@ -93,11 +93,15 @@ Test a saved decision, stale decision invalidation, a round trip, empty results,
 Use Node 24 for this session. Run npm run config and verify the absolute executable and server paths. Use the generated Codex TOML block. Merge only the specreplay entry into the project-local .codex/config.toml, preserving all unrelated settings. Ensure this local file is ignored by Git. Leave global settings and the native Antigravity agent configuration alone. If writing is restricted, return the exact block and destination for manual setup. Report the configuration status and any restart needed.
 ```
 
+### Prompt 05B · Verify the registered tools
+
 After restarting the extension in this project, use a fresh Codex session for the live check.
 
 ```text
 Invoke the registered specreplay MCP tools. Send examples/cricket.json to audit_trace. Then send that same trace as previous and examples/tournament-requirements.json as nextRequirements to review_changes. Compare the actual findings with the browser example. Return the tool names, affected IDs, citation status and any discrepancy. If either tool is unavailable, give the exact connection error. Only mark the live integration verified in docs/PROGRESS.md after both tool calls succeed.
 ```
+
+**Verified on 2026-12-26.** The live `audit_trace` and `review_changes` calls agreed with the browser. Only R2 changed. Only T2 needed review, with `exact_quote` before and after. T3 → R3 retained `quote_mismatch` and T4 → R9 retained `unknown_requirement`. Both tools returned `semanticReview: "required"`. See the [verification log](docs/PROGRESS.md#05b--live-codex-mcp-verification-complete--2026-12-26).
 
 ## Prompt 06 · Verify the release candidate
 
