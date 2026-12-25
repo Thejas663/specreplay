@@ -1,8 +1,11 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import {
   ArrowRight, ChevronDown, CircleAlert, CircleCheck, Ellipsis, FilePenLine, FileText,
   FlaskConical, History, Info, Link2, ListFilter, Pencil, Quote, RotateCcw, Trash2,
 } from "lucide-react";
+import { ActionMenu } from "./ActionMenu.tsx";
+import { pairKey } from "./decisions.ts";
+import { DecisionBadge, DecisionControls, type ReviewActions } from "./ReviewControls.tsx";
 import { wordDiff, visibleSpaces } from "./diff.ts";
 import type { Edit } from "./input.ts";
 import { Status } from "./Requirements.tsx";
@@ -11,42 +14,16 @@ import { quoteLabel, type Comparison, type LinkedArtifact, type Rule } from "./w
 type Action = (kind: Edit["kind"]) => void;
 
 function RuleActions({ rule, edit }: { rule: Rule; edit: Action }) {
-  const [open, setOpen] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    // Touch activation in WebKit need not move focus, so blur alone misses outside taps.
-    function dismiss(event: Event) {
-      if (event.target instanceof Node && !menu.current?.contains(event.target)) setOpen(false);
-    }
-    document.addEventListener("pointerdown", dismiss);
-    document.addEventListener("focusin", dismiss);
-    return () => {
-      document.removeEventListener("pointerdown", dismiss);
-      document.removeEventListener("focusin", dismiss);
-    };
-  }, [open]);
-  function choose(kind: Edit["kind"]) {
-    setOpen(false);
-    button.current?.focus();
-    edit(kind);
-  }
   if (rule.change === "removed") {
     return <button onClick={() => edit("restore")}><RotateCcw />Restore</button>;
   }
   return (
     <div className="rule-actions">
       <button onClick={() => edit("edit")}><Pencil />Edit</button>
-      <div className="more" ref={menu}
-        onKeyDown={e => { if (e.key === "Escape") { setOpen(false); button.current?.focus(); } }}>
-        <button className="icon" aria-expanded={open} aria-label="More requirement actions" ref={button}
-          onClick={() => setOpen(!open)}><Ellipsis /></button>
-        {open && <div className="options">
-          {rule.change === "changed" && <button onClick={() => choose("restore")}><RotateCcw />Restore original</button>}
-          <button className="remove" onClick={() => choose("remove")}><Trash2 />Remove from proposal</button>
-        </div>}
-      </div>
+      <ActionMenu className="icon" label="More requirement actions" trigger={<Ellipsis />}>
+        {rule.change === "changed" && <button onClick={() => edit("restore")}><RotateCcw />Restore original</button>}
+        <button className="remove" onClick={() => edit("remove")}><Trash2 />Remove from proposal</button>
+      </ActionMenu>
     </div>
   );
 }
@@ -77,8 +54,14 @@ function Diff({ rule }: { rule: Rule }) {
   );
 }
 
-function ArtifactRow({ item, historical = false }: { item: LinkedArtifact; historical?: boolean }) {
+type ArtifactProps = { item: LinkedArtifact } & (
+  { historical: true; actions?: never; ruleId?: never } |
+  { historical?: false; actions: ReviewActions; ruleId: string }
+);
+
+function ArtifactRow({ item, historical, actions, ruleId }: ArtifactProps) {
   const { artifact, citations, needsReview } = item;
+  const pair = !historical && needsReview ? pairKey(ruleId, artifact.id) : null;
   const test = artifact.kind === "test";
   const Icon = test ? FlaskConical : FileText;
   const [expanded, setExpanded] = useState(true);
@@ -88,7 +71,7 @@ function ArtifactRow({ item, historical = false }: { item: LinkedArtifact; histo
         aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
         <span className="artifact-type"><Icon /></span>
         <code>{artifact.id}</code><span className="kind">{test ? "Test case" : "Specification"}</span>
-        {!historical && needsReview && <span className="needs-review"><CircleAlert />Needs review</span>}
+        {pair && actions && <DecisionBadge decision={actions.review.records.get(pair)?.decision ?? "Pending"} />}
         <ChevronDown className="chevron" />
       </button>
       {expanded && <div className="artifact-body">
@@ -104,12 +87,13 @@ function ArtifactRow({ item, historical = false }: { item: LinkedArtifact; histo
             <blockquote>{citation.quote}</blockquote>
           </div>;
         })}
+        {pair && actions && <DecisionControls actions={actions} pair={pair} />}
       </div>}
     </article>
   );
 }
 
-export function Review({ rule, edit }: { rule: Rule; edit: Action }) {
+export function Review({ rule, edit, actions }: { rule: Rule; edit: Action; actions: ReviewActions }) {
   const [kind, setKind] = useState("all");
   const items = rule.links.filter(link => kind === "all" || link.artifact.kind === kind);
   const affected = rule.links.filter(link => link.needsReview);
@@ -131,7 +115,7 @@ export function Review({ rule, edit }: { rule: Rule; edit: Action }) {
             </select><ChevronDown />
           </label>}
         </div>
-        {items.map(item => <ArtifactRow item={item} key={item.artifact.id} />)}
+        {items.map(item => <ArtifactRow item={item} actions={actions} ruleId={rule.id} key={item.artifact.id} />)}
         {!items.length && <div className="empty-links"><Link2 />
           {rule.links.length ? "No linked artifacts of this type." : "No tests or specifications cite this requirement."}
         </div>}

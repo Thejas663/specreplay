@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ChevronLeft, ChevronRight, CircleAlert, Folder, GitCompareArrows, PanelLeft, RotateCcw, Upload,
 } from "lucide-react";
@@ -6,10 +6,12 @@ import previous from "../examples/cricket.json";
 import nextRequirements from "../examples/tournament-requirements.json";
 import { reviewInput } from "../src/review.ts";
 import { Dialog, Editor, ImportDialog } from "./Dialogs.tsx";
+import { decide, revise, startReview, type Decision, type ReviewState } from "./decisions.ts";
+import { ExportMenu, ReviewProgress } from "./ReviewControls.tsx";
 import type { Edit } from "./input.ts";
 import { Requirements } from "./Requirements.tsx";
 import { Issues, Review } from "./Review.tsx";
-import { compare, filterRules, selectRule, type Snapshots } from "./workspace.ts";
+import { filterRules, selectRule, type Snapshots } from "./workspace.ts";
 import mark from "./mark.svg";
 
 const example = reviewInput.parse({ previous, nextRequirements });
@@ -17,8 +19,11 @@ const exampleName = "Cricket net bookings";
 type Overlay = Edit["kind"] | "import" | "reset" | "drawer" | null;
 
 export function App() {
-  const [session, setSession] = useState({ input: example, dataset: exampleName, edited: false, revision: 0 });
-  const { input, dataset, edited, revision } = session;
+  const [review, setReview] = useState(() => startReview(example, exampleName));
+  const { input, comparison, name: dataset } = review;
+  const [edited, setEdited] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const protect = edited || review.records.size > 0;
   const [selected, setSelected] = useState<string>();
   const [query, setQuery] = useState("");
   const [changed, setChanged] = useState(false);
@@ -28,14 +33,16 @@ export function App() {
   const [notice, setNotice] = useState("");
   const pane = useRef<HTMLElement>(null);
   const drawerButton = useRef<HTMLButtonElement>(null);
-  const comparison = useMemo(() => compare(input), [input]);
   const visible = filterRules(comparison.rules, query, changed);
   const rule = selectRule(visible, selected);
   const position = rule ? visible.indexOf(rule) : -1;
 
   useEffect(() => {
     if (!edited && !draft) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    function warn(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [edited, draft]);
@@ -49,7 +56,8 @@ export function App() {
   useEffect(() => {
     if (overlay) return;
     function shortcut(event: KeyboardEvent) {
-      if (event.key !== "/" || event.altKey || event.ctrlKey || event.metaKey || event.target instanceof HTMLInputElement) return;
+      if (event.key !== "/" || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+      if (event.target instanceof HTMLElement && (event.target.matches("input, textarea, select") || event.target.isContentEditable)) return;
       event.preventDefault();
       if (drawerButton.current?.offsetWidth) {
         drawerButton.current.focus();
@@ -62,7 +70,7 @@ export function App() {
 
   useEffect(() => {
     pane.current?.scrollTo(0, 0);
-  }, [rule?.id, issues, session]);
+  }, [rule?.id, issues, input, revision]);
 
   function close() { setOverlay(null); setDraft(false); }
   function select(id?: string) {
@@ -71,18 +79,34 @@ export function App() {
     close();
   }
   function unfilter() { setQuery(""); setChanged(false); }
-  function load(snapshots: Snapshots, name: string) {
-    // A fresh dataset must not inherit collapsed evidence or an artifact filter.
-    setSession({ input: snapshots, dataset: name, edited: false, revision: revision + 1 });
+  function load(next: ReviewState, message: string, dirty = false) {
+    setReview(next);
+    setEdited(dirty);
+    setRevision(n => n + 1);
     unfilter();
     select();
-    setNotice(snapshots === example ? "Example restored" : "Comparison imported");
+    setNotice(next.stale.size ? `${message} · ${next.stale.size} stale, returned to Pending` : message);
   }
+  function reset() { load(startReview(example, exampleName), "Example restored"); }
   function update(snapshots: Snapshots, id: string) {
-    setSession({ ...session, input: snapshots, edited: true });
+    const next = revise(review, snapshots);
+    const invalidated = review.records.size > next.records.size;
+    setReview(next);
+    setEdited(true);
     unfilter();
     select(id);
-    setNotice("Proposal updated");
+    if (!invalidated) {
+      setNotice("Proposal updated");
+      return;
+    }
+    // Reveal the inline warnings even if a filter or collapsed card hid the affected pair.
+    setRevision(n => n + 1);
+    const stillAffected = [...next.pairs.values()].some(pair => pair.requirementId === id);
+    setNotice(stillAffected ? "" : "No longer affected · Decisions and notes cleared");
+  }
+  function record(key: string, value: Decision) {
+    setReview(current => decide(current, key, value));
+    setEdited(true);
   }
   const list = <Requirements query={query} search={setQuery} changed={changed} filter={setChanged}
     rules={visible} current={issues ? undefined : rule?.id} count={comparison.rules.length}
@@ -98,10 +122,13 @@ export function App() {
         <div className="dataset"><Folder /><span title={dataset}>{dataset}</span></div>
         <div className="toolbar">
           <button className="plain reset" aria-label="Reset example" title="Reset example"
-            onClick={() => edited || input !== example ? setOverlay("reset") : load(example, exampleName)}>
+            onClick={() => protect || input !== example ? setOverlay("reset") : reset()}>
             <RotateCcw /><span>Reset example</span>
           </button>
-          <button className="primary" onClick={() => setOverlay("import")}><Upload />Import JSON</button>
+          <button className="import" aria-label="Import JSON" title="Import JSON" onClick={() => setOverlay("import")}>
+            <Upload /><span>Import JSON</span>
+          </button>
+          <ExportMenu review={review} notify={setNotice} saved={() => setEdited(false)} />
         </div>
       </header>
       <div className="workspace">
@@ -127,8 +154,9 @@ export function App() {
             </div>
           </div>
           <div className="content detail">
+            <ReviewProgress review={review} />
             {issues ? <Issues comparison={comparison} select={id => { unfilter(); select(id); }} />
-              : rule ? <Review key={revision + ":" + rule.id} rule={rule} edit={setOverlay} />
+              : rule ? <Review key={revision + ":" + rule.id} rule={rule} edit={setOverlay} actions={{ review, decide: record }} />
               : <div className="empty-review"><GitCompareArrows /><h1>{query ? "No matches" : "No requirement changes"}</h1>
                 <p>{query ? "Try a different ID or phrase." : "The proposal matches the previous requirements."}</p>
                 <button onClick={unfilter}>Show all requirements</button></div>}
@@ -136,14 +164,15 @@ export function App() {
         </main>
       </div>
       {overlay === "drawer" && <Dialog title="Requirements" drawer close={close}>{list}</Dialog>}
-      {overlay === "import" && <ImportDialog dirty={edited} close={close} apply={load} />}
+      {overlay === "import" && <ImportDialog current={review} protect={protect} close={close} apply={load} />}
       {overlay === "reset" && <Dialog title="Reset example?" close={close}>
-        <div className="fields"><p>Replace the current comparison and all edits with the original cricket example?</p></div>
+        <div className="fields"><p>Replace this review with the original cricket example? This clears all edits, decisions and notes.</p></div>
         <footer><button data-initial onClick={close}>Cancel</button>
-          <button className="primary" onClick={() => load(example, exampleName)}>Reset example</button></footer>
+          <button className="primary" onClick={reset}>Reset example</button></footer>
       </Dialog>}
       {overlay && overlay !== "drawer" && overlay !== "import" && overlay !== "reset" &&
-        <Editor mode={overlay} rule={rule} input={input} close={close} apply={update} onDirty={setDraft} />}
+        <Editor mode={overlay} rule={rule} input={input} close={close} apply={update} onDirty={setDraft}
+          hasDecisions={[...review.records.values()].some(entry => entry.requirementId === rule?.id)} />}
       <div className="announcer" role="status">{notice}</div>
     </>
   );

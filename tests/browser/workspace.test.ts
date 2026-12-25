@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { after, before, test, type TestContext } from "node:test";
 import { chromium, type Browser, type Page } from "playwright";
 import { createServer, type ViteDevServer } from "vite";
@@ -237,5 +238,240 @@ test("imported text is inert, repeated links stay grouped and repaired issues re
   await button(page, /Existing issues 1/).click();
   assert.equal(await page.locator(".mismatch").innerText(), "Quote mismatch");
   assert.equal(await page.locator("blockquote").innerText(), text);
+  await noOverflow(page);
+});
+
+const refund = "Does the refund apply to tournament bookings?";
+const twelve = "Allow cancellation at least 12 hours before practice. Tournament bookings are exempt.";
+
+function decision(page: Page, pair = "R2/T2") {
+  return page.getByRole("combobox", { name: "Reviewer decision for " + pair });
+}
+
+function note(page: Page) {
+  return page.getByRole("textbox", { name: "Reviewer note for R2/T2" });
+}
+
+function overall(page: Page) {
+  return page.getByRole("region", { name: "Overall review progress" });
+}
+
+async function clarify(page: Page) {
+  await decision(page).selectOption("Needs clarification");
+  await button(page, "Add note").click();
+  await note(page).fill(refund);
+  assert.equal(await page.locator(".evidence .exact").innerText(), "Quote still matches");
+  assert.match(await overall(page).innerText(), /1 unresolved/);
+}
+
+async function download(page: Page, json: boolean) {
+  await button(page, "Export").click();
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    button(page, json ? "Save review JSON" : "Export Markdown report").click(),
+  ]);
+  assert.equal(file.suggestedFilename(), "cricket-net-bookings-review." + (json ? "json" : "md"));
+  const path = await file.path();
+  return { path, text: await readFile(path, "utf8") };
+}
+
+async function resume(page: Page, path: string) {
+  await button(page, "Import JSON").click();
+  await button(page, "Saved review").click();
+  await page.locator("dialog input").setInputFiles(path);
+  await button(page, "Resume review").click();
+}
+
+function protectedOnExit(page: Page) {
+  return page.evaluate(() => !window.dispatchEvent(new Event("beforeunload", { cancelable: true })));
+}
+
+test("download a complete tournament review, resume from disk and invalidate only T2 at 12 hours", async t => {
+  const page = await open(t);
+  await button(page, /^R2/).click();
+  await clarify(page);
+  await page.getByLabel("Filter artifact type").selectOption("spec");
+  assert.equal(await page.locator("article").count(), 0);
+  const report = await download(page, false);
+  assert.match(report.text, /Test case `T2`.*Quote still matches.*Needs clarification/s);
+  assert.ok(report.text.includes(refund));
+  assert.match(report.text, /Existing citation issues.*`T3`.*`T4`/s);
+  assert.ok(await protectedOnExit(page));
+  const json = await download(page, true);
+  assert.equal(JSON.parse(json.text).version, 1);
+  assert.ok(!await protectedOnExit(page));
+
+  await button(page, "Reset example").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Reset example" }).click();
+  assert.equal(await decision(page).inputValue(), "Pending");
+  await resume(page, json.path);
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  assert.equal(await decision(page).inputValue(), "Needs clarification");
+  assert.equal(await note(page).inputValue(), refund);
+  assert.equal(await page.locator(".evidence .exact").innerText(), "Quote still matches");
+
+  await button(page, /^R1/).click();
+  await button(page, "Edit").click();
+  await page.getByLabel(/Proposed text/).fill("Reject overlapping bookings for all cricket nets.");
+  await apply(page);
+  await decision(page, "R1/S1").selectOption("Still valid");
+  await decision(page, "R1/T1").selectOption("Update needed");
+  await button(page, /^R2/).click();
+  assert.equal(await note(page).inputValue(), refund);
+  await button(page, /T2 Test case Needs clarification/).click();
+  await button(page, "Edit").click();
+  await page.getByLabel(/Proposed text/).fill(twelve);
+  assert.match(await page.getByRole("alert").innerText(), /clear the decisions and notes for R2/);
+  await button(page, "Apply and clear review").click();
+  assert.equal(await decision(page).inputValue(), "Pending");
+  assert.equal(await note(page).count(), 0);
+  assert.match(await page.locator(".stale").innerText(), /previous decision and note were cleared/);
+  assert.equal(await page.locator(".mismatch").innerText(), "Quote mismatch");
+  assert.ok(!(await download(page, true)).text.includes(refund));
+  assert.match(await overall(page).innerText(), /2 of 3.*1 unresolved.*1 pending.*1 update.*0 clarifications/s);
+  await button(page, /^R1/).click();
+  assert.equal(await decision(page, "R1/S1").inputValue(), "Still valid");
+  assert.equal(await decision(page, "R1/T1").inputValue(), "Update needed");
+});
+
+test("editing, navigation, filtering, collapse and confirmed clearing preserve independent evidence", async t => {
+  const page = await open(t);
+  await clarify(page);
+  await decision(page).selectOption("Still valid");
+  await note(page).fill("Confirmed by owner.");
+  assert.match(await overall(page).innerText(), /Review complete/);
+  await button(page, /T2 Test case Still valid/).click();
+  await button(page, /T2 Test case Still valid/).click();
+  assert.equal(await note(page).inputValue(), "Confirmed by owner.");
+  const search = page.getByRole("textbox", { name: "Search requirements" });
+  await search.fill("overlap");
+  assert.equal(await decision(page).count(), 0);
+  assert.match(await overall(page).innerText(), /1 of 1.*Review complete/s);
+  await search.fill("");
+  await button(page, "Changed 1").click();
+  await button(page, /Existing issues 2/).click();
+  assert.equal(await page.locator(".decision").count(), 0);
+  await button(page, /Change review 1/).click();
+  assert.equal(await decision(page).inputValue(), "Still valid");
+  await button(page, /Clear decision/).click();
+  await page.keyboard.press("Escape");
+  assert.equal(await note(page).inputValue(), "Confirmed by owner.");
+  await button(page, /Clear decision/).click();
+  await button(page, "Clear review").click();
+  assert.equal(await decision(page).inputValue(), "Pending");
+  assert.equal(await note(page).count(), 0);
+  assert.equal(await page.locator(".exact").innerText(), "Quote still matches");
+  assert.match(await overall(page).innerText(), /0 of 1.*1 unresolved.*1 pending/s);
+});
+
+test("malformed, incompatible and inconsistent reviews and cancelled replacements keep unsaved work", async t => {
+  const page = await open(t);
+  await clarify(page);
+  const { path, text } = await download(page, true);
+  await note(page).fill("Unsaved draft");
+  await button(page, "Reset example").click();
+  await button(page, "Cancel").click();
+  await button(page, "Import JSON").click();
+  await button(page, "Saved review").click();
+  const input = page.locator("dialog input");
+  const file = JSON.parse(text);
+  for (const [contents, expected] of [
+    ["{", /invalid JSON/],
+    [JSON.stringify({ ...file, version: 9 }), /Unsupported review version/],
+    [JSON.stringify({ ...file, status: "exact_quote" }), /Invalid review/],
+    [JSON.stringify({ ...file, decisions: [...file.decisions, ...file.decisions] }), /Duplicate review entry/],
+  ] as const) {
+    await input.setInputFiles({ name: "bad.json", mimeType: "application/json", buffer: Buffer.from(contents) });
+    await button(page, "Resume review").click();
+    assert.match(await page.getByRole("alert").innerText(), expected);
+  }
+  await input.setInputFiles(path);
+  await button(page, "Resume review").click();
+  await button(page, "Cancel").click();
+  assert.equal(await note(page).inputValue(), "Unsaved draft");
+  assert.ok(await protectedOnExit(page));
+  await resume(page, path);
+  await button(page, "Replace review").click();
+  assert.equal(await note(page).inputValue(), refund);
+  assert.ok(!await protectedOnExit(page));
+});
+
+test("a new pair of files invalidates the changed artifact and retains matching decisions", async t => {
+  const page = await open(t);
+  await clarify(page);
+  const data = JSON.parse((await download(page, true)).text).input;
+  data.previous.artifacts[2].evidence.push(data.previous.artifacts[2].evidence[0]);
+  data.previous.artifacts.push({ ...data.previous.artifacts[2], id: "T5" });
+  async function replace() {
+    await button(page, "Import JSON").click();
+    for (const [field, value] of [["previous", data.previous], ["next", data.nextRequirements]]) {
+      await page.locator(`dialog input[name=${field}]`).setInputFiles({
+        name: "trace.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(value)),
+      });
+    }
+    await page.locator("dialog button[type=submit]").click();
+    await button(page, "Replace review").click();
+  }
+  await replace();
+  assert.equal(await page.locator("blockquote").count(), 4);
+  assert.match(await overall(page).innerText(), /0 of 2/);
+  assert.equal(await decision(page).inputValue(), "Pending");
+  await decision(page).selectOption("Update needed");
+  await decision(page, "R2/T5").selectOption("Still valid");
+  data.previous.artifacts[2].text = "Edited refund test";
+  await replace();
+  assert.equal(await decision(page).inputValue(), "Pending");
+  assert.equal(await decision(page, "R2/T5").inputValue(), "Still valid");
+  assert.match(await overall(page).innerText(), /1 of 2/);
+  assert.equal(await page.locator(".stale").count(), 1);
+});
+
+test("empty review exports, completed work and pending notes protect page exit", async t => {
+  const page = await open(t);
+  assert.ok(!await protectedOnExit(page));
+  await button(page, "Add note").click();
+  await note(page).fill("Draft");
+  assert.ok(await protectedOnExit(page));
+  await decision(page).selectOption("Update needed");
+  assert.match(await overall(page).innerText(), /Review complete.*1 update/s);
+  await button(page, "More requirement actions").click();
+  await button(page, "Restore original").click();
+  await button(page, "Apply and clear review").click();
+  assert.match(await overall(page).innerText(), /No affected pairs/);
+  assert.equal(await page.locator(".decision").count(), 0);
+  assert.match((await download(page, false)).text, /No requirement changes\./);
+  assert.deepEqual(JSON.parse((await download(page, true)).text).decisions, []);
+});
+
+test("mobile keyboard input keeps focus and scroll, and the export menu supports Escape and re-import", async t => {
+  const page = await open(t, 390);
+  await decision(page).selectOption("Needs clarification");
+  await button(page, "Add note").tap();
+  const area = note(page);
+  assert.ok(await area.evaluate(el => el === document.activeElement));
+  await area.scrollIntoViewIfNeeded();
+  const top = await page.locator("main").evaluate(el => el.scrollTop);
+  assert.ok(top > 0);
+  await page.keyboard.type("Refund / booking? <img src=x>");
+  assert.equal(await area.inputValue(), "Refund / booking? <img src=x>");
+  assert.ok(await area.evaluate(el => el === document.activeElement));
+  assert.equal(await page.locator("main").evaluate(el => el.scrollTop), top);
+  assert.equal(await page.locator("dialog[open]").count(), 0);
+  await noOverflow(page);
+  const trigger = button(page, "Export");
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Escape");
+  assert.ok(await trigger.evaluate(el => el === document.activeElement));
+  const json = await download(page, true);
+  await decision(page).selectOption("Still valid");
+  await resume(page, json.path);
+  await noOverflow(page);
+  await button(page, "Replace review").tap();
+  assert.equal(await area.inputValue(), "Refund / booking? <img src=x>");
+  assert.equal(await page.locator("main img").count(), 0);
+  assert.equal(await decision(page).inputValue(), "Needs clarification");
+  assert.match((await download(page, false)).text, /Refund \/ booking\? &lt;img src=x&gt;/);
   await noOverflow(page);
 });

@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { FileJson, LoaderCircle, X } from "lucide-react";
-import { applyEdit, importPair, type Edit } from "./input.ts";
+import { revise, type ReviewState } from "./decisions.ts";
+import { resumeReview } from "./reviewFile.ts";
+import { applyEdit, importPair, readJson, type Edit } from "./input.ts";
 import type { Rule, Snapshots } from "./workspace.ts";
 
 interface DialogProps {
@@ -37,13 +39,14 @@ function message(error: unknown) {
 type EditorProps = {
   input: Snapshots;
   mode: Edit["kind"];
+  hasDecisions: boolean;
   rule?: Rule;
   close: () => void;
   apply: (updated: Snapshots, id: string) => void;
   onDirty: (dirty: boolean) => void;
 };
 
-export function Editor({ input, rule, mode, close, apply, onDirty }: EditorProps) {
+export function Editor({ input, rule, mode, close, apply, onDirty, hasDecisions }: EditorProps) {
   const adding = mode === "add";
   const removing = mode === "remove";
   const editing = adding || mode === "edit";
@@ -52,6 +55,7 @@ export function Editor({ input, rule, mode, close, apply, onDirty }: EditorProps
   const [text, setText] = useState(initialText);
   const [error, setError] = useState("");
   const [discard, setDiscard] = useState(false);
+  const invalidates = !adding && hasDecisions && (!editing || text !== initialText);
   const title = { add: "Add requirement", edit: "Edit proposal", remove: "Remove requirement?", restore: "Restore original?" }[mode];
 
   function cancel() {
@@ -90,6 +94,9 @@ export function Editor({ input, rule, mode, close, apply, onDirty }: EditorProps
               : "The proposal will use the original requirement text."}</p>
             <blockquote>{removing ? rule?.proposed : rule?.previous}</blockquote>
           </>}
+          {invalidates && <p className="warning" role="alert">
+            Applying this change will clear the decisions and notes for <code>{id}</code>. Other requirements keep their reviews.
+          </p>}
           {error && <p className="error" role="alert">{error}</p>}
           {discard && <p role="alert">Discard your unapplied edits?</p>}
         </div>
@@ -98,7 +105,9 @@ export function Editor({ input, rule, mode, close, apply, onDirty }: EditorProps
           <button type="button" className="danger" onClick={close}>Discard edits</button>
         </footer> : <footer>
           <button type="button" onClick={cancel}>Cancel</button>
-          <button type="submit" className={removing ? "danger" : "primary"}>Apply</button>
+          <button type="submit" className={removing || invalidates ? "danger" : "primary"}>
+            {invalidates ? "Apply and clear review" : "Apply"}
+          </button>
         </footer>}
       </form>
     </Dialog>
@@ -107,11 +116,14 @@ export function Editor({ input, rule, mode, close, apply, onDirty }: EditorProps
 
 interface ImportProps {
   close: () => void;
-  apply: (updated: Snapshots, name: string) => void;
-  dirty: boolean;
+  apply: (next: ReviewState, message: string, dirty: boolean) => void;
+  current: ReviewState;
+  protect: boolean;
 }
 
-export function ImportDialog({ close, apply, dirty }: ImportProps) {
+export function ImportDialog({ close, apply, current, protect }: ImportProps) {
+  const [saved, setSaved] = useState(false);
+  const [candidate, setCandidate] = useState<ReviewState>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const active = useRef(true);
@@ -120,44 +132,79 @@ export function ImportDialog({ close, apply, dirty }: ImportProps) {
     return () => { active.current = false; };
   }, []);
 
+  function accept(next: ReviewState) {
+    // Decisions carried over to a new trace have not yet been saved with these inputs.
+    apply(next, saved ? "Review resumed" : "Comparison imported", !saved && next.records.size > 0);
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pending) return;
     const data = new FormData(event.currentTarget);
     const previous = data.get("previous");
     const next = data.get("next");
-    if (!(previous instanceof File && next instanceof File)) return;
+    if (!(previous instanceof File)) return;
     setPending(true);
     setError("");
     try {
-      const snapshots = await importPair(previous, next);
-      if (active.current) apply(snapshots, previous.name);
+      let incoming: ReviewState;
+      if (saved) {
+        incoming = resumeReview(await readJson(previous, "Saved review"));
+      } else {
+        if (!(next instanceof File)) throw new Error("Choose a proposed requirements file.");
+        incoming = revise(current, await importPair(previous, next), previous.name);
+      }
+      if (!active.current) return;
+      if (protect) setCandidate(incoming);
+      else accept(incoming);
     } catch (failure) {
-      if (active.current) { setError(message(failure)); setPending(false); }
+      if (active.current) setError(message(failure));
+    } finally {
+      if (active.current) setPending(false);
     }
   }
+
+  if (candidate) return (
+    <Dialog key="confirm" title="Replace current review?" close={close}>
+      <div className="fields">
+        <p>Open <strong>{candidate.name}</strong> and replace the current inputs and edits?</p>
+        <p className="warning">{saved
+          ? "Only the decisions and notes in the saved file will be kept. Unsaved work will be lost."
+          : `${candidate.records.size} matching review entries will carry over. ${current.records.size - candidate.records.size} decisions or notes will be cleared. Unsaved edits will be lost.`}</p>
+      </div>
+      <footer><button data-initial onClick={close}>Cancel</button>
+        <button className="danger" onClick={() => accept(candidate)}>Replace review</button></footer>
+    </Dialog>
+  );
 
   return (
     <Dialog title="Import JSON" close={close}>
       <form onSubmit={submit} aria-busy={pending}>
         <div className="fields">
-          <p>Choose both files to compare them locally in this browser.</p>
-          <label><span><FileJson /> Previous trace</span>
-            <small>Object with requirements and artifacts</small>
+          <div className="segmented" role="group" aria-label="Import format">
+            <button type="button" aria-pressed={!saved} disabled={pending}
+              onClick={() => { setSaved(false); setError(""); }}>Trace and proposal</button>
+            <button type="button" aria-pressed={saved} disabled={pending}
+              onClick={() => { setSaved(true); setError(""); }}>Saved review</button>
+          </div>
+          <p>{saved ? "Resume a local SpecReplay review. All evidence will be checked again."
+            : "Choose both files to compare them locally in this browser."}</p>
+          <label key={saved ? "review" : "trace"}><span><FileJson />{saved ? "Review JSON" : "Previous trace"}</span>
+            <small>{saved ? "SpecReplay version 1" : "Object with requirements and artifacts"}</small>
             <input data-initial name="previous" type="file" accept=".json,application/json" required
               disabled={pending} onChange={() => setError("")} />
           </label>
-          <label><span><FileJson /> Proposed requirements</span>
+          {!saved && <label><span><FileJson /> Proposed requirements</span>
             <small>Array of requirements, including an empty array</small>
             <input name="next" type="file" accept=".json,application/json" required
               disabled={pending} onChange={() => setError("")} />
-          </label>
-          {dirty && <p className="warning">Importing a valid pair will replace your current edits.</p>}
+          </label>}
           {error && <p className="error" role="alert">{error}</p>}
         </div>
         <footer>
           <button type="button" onClick={close}>Cancel</button>
           <button type="submit" className="primary" disabled={pending}>
-            {pending ? <><LoaderCircle className="spin" /> Reading files…</> : "Import JSON"}
+            {pending ? <><LoaderCircle className="spin" /> Reading files…</> : saved ? "Resume review" : "Import JSON"}
           </button>
         </footer>
       </form>
