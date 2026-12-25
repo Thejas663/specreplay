@@ -15,7 +15,7 @@ function validationMessage(error: ZodError, collection = "") {
   }).join("\n");
 }
 
-async function readJson(file: File, field: string): Promise<unknown> {
+export async function readJson(file: File, field: string): Promise<unknown> {
   let raw;
   try {
     raw = await file.text();
