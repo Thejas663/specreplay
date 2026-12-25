@@ -66,8 +66,9 @@ test("changing saved inputs rechecks the quote and drops the stale answer and no
   assert.ok(!report.includes(note));
 });
 
-test("the tournament report separates unchanged evidence, a human question and two original issues", () => {
+test("the tournament report separates unchanged evidence, a human question and two original issues", async () => {
   const report = markdownReport(review);
+  assert.equal(report, await readFile(new URL("../examples/tournament-review.md", import.meta.url), "utf8"));
   assert.ok(report.startsWith("# SpecReplay review — " + name));
   assert.match(report, /1 requirement change · 1 affected pair · 1 reviewed · 1 unresolved/);
   assert.ok(report.includes("> " + input.previous.requirements[1]!.text + "\n"));

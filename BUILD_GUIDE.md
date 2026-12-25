@@ -2,14 +2,14 @@
 
 Build a developer tool that answers one question after a requirement changes. Which generated tests and specifications should a reviewer revisit, and why?
 
-**Continue with Prompt 04.** Open the existing `specreplay-mcp` folder in Antigravity. Paste one block into Codex at a time. The app and the editor integration use the same TypeScript logic. Keep the folder, package name and MCP server identifier stable.
+**Continue with Prompt 05.** Open the existing `specreplay-mcp` folder in Antigravity. Paste one block into Codex at a time. The app and the editor integration use the same TypeScript logic. Keep the folder, package name and MCP server identifier stable.
 
 | Milestone | Ship when |
 | --- | --- |
 | 01 · Local verification | Complete. Nine tests passed and the local demo ran twice against different rule snapshots. |
 | 02 · Impact analysis | Complete. All 24 tests passed. The tournament edit flags T2 even though its quote survives. |
 | 03 · Review workspace | Complete. The browser supports local import, proposed edits, word diffs and linked evidence. Desktop and mobile checks passed. |
-| 04 · Decisions and export | A reviewer can record a decision and export a useful Markdown summary for a pull request. |
+| 04 · Decisions and export | Complete. Reviewers can record decisions, resume local JSON files and export a Markdown report. Stale decisions return to Pending. |
 | 05 · Editor connection | The Codex extension invokes both real tools on the same example. |
 | 06 · Release checks | A fresh installation passes checks and the sample workflow runs from start to finish. |
 

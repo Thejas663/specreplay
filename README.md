@@ -14,22 +14,43 @@ npm ci --ignore-scripts
 npm run dev
 ```
 
-Open [the local workspace](http://127.0.0.1:5173/) or the loopback URL printed by Vite if that port is occupied. The browser needs no MCP process. Files and edits stay in memory in the current tab. Reloading starts a fresh example.
+Open [the local workspace](http://127.0.0.1:5173/) or the loopback URL printed by Vite if that port is occupied. The workspace runs entirely in the browser without an MCP process. Save a review file before leaving the tab. Reloading opens a fresh example.
 
-![Desktop comparison of R2 with the original T2 citation](docs/screenshots/workspace_desktop.png)
+![A reviewer asks about T2's refund while its quotation still matches](docs/screenshots/review_desktop.png)
 
-[View the mobile layout](docs/screenshots/workspace_mobile.png)
+[Mobile workspace](docs/screenshots/review_mobile.png) · [Sample Markdown report](examples/tournament-review.md)
 
-### Try a review
+### Review a change
 
-1. The [cricket trace](examples/cricket.json) opens alongside the [tournament proposal](examples/tournament-requirements.json). R2 adds an exception. Only T2 needs review, even though its entire quote still matches. **Change review** counts distinct affected artifacts across all rules.
-2. Choose **Edit**. Replace the proposal with `Allow cancellation at least 12 hours before practice.` and choose **Apply**. The diff highlights 24 and 12, and T2 now has a quote mismatch.
-3. Open the **…** menu, choose **Restore original** and apply. The proposal now has zero changes. **Existing issues** still shows T3's previous mismatch and T4's missing R9. That count tracks individual previous citations, even if a later proposal repairs them.
-4. Use **+** to add a proposed requirement or **…** to remove one. **Changed** includes added and removed rules. Select a rule to inspect its linked tests and specifications. Expand an artifact to see all its quotes. **Reset example** restores the tournament comparison.
+1. The [cricket trace](examples/cricket.json) opens alongside the [tournament proposal](examples/tournament-requirements.json). R2 adds an exception. Only T2 needs review. **Quote still matches** confirms the quoted words survived the change.
+2. In T2, set **Reviewer decision** to **Needs clarification**. Choose **Add note** and enter “Does the refund apply to tournament bookings?” The evidence status stays the same. Progress shows one reviewed pair and one unresolved question.
+3. Select **Export → Export Markdown report** for a pull request. Choose **Export → Save review JSON** to keep a resumable copy. To reopen it, use **Import JSON → Saved review**, choose the file and select **Resume review**.
+4. Edit R2, replace 24 with 12 and confirm **Apply and clear review**. T2 returns to **Pending**, the old note disappears and the quote now mismatches. **… → Restore original** removes the change from the queue. **Existing issues** still shows T3's previous mismatch and T4's missing R9.
 
-Press `/` to search IDs or text in either snapshot. Use the arrow keys in the list, Enter to select and Escape to close a dialog. On a narrow screen, **Requirements** reopens the list. Changed whitespace runs use visible markers for spaces, tabs and line breaks.
+Use **+** to add a proposed requirement and **…** to remove one. **Changed** includes additions and removals. Press `/` outside a text field to search IDs or text in either snapshot. Use arrow keys in the list, Enter to select and Escape to dismiss a dialog. On narrow screens **Requirements** opens the list. Expand a card to see all its quotes, change the decision or edit the optional note (up to 2,000 characters). **Clear** removes both the decision and note after confirmation.
 
-**Import JSON** takes two local files together. The first is a complete trace object with `requirements` and `artifacts`. The second is an array of proposed requirements. An empty array removes every original rule. If parsing or schema validation fails, the workspace keeps the previous comparison. Imported strings render as text. No verdicts, saving or export are available in this milestone.
+### What counts as reviewed
+
+Overall progress counts each affected requirement and artifact ID pair once, across all filters. Repeating a citation adds no work. An artifact linked to two changed rules needs two decisions. The **Change review** tab counts distinct affected artifacts. **Existing issues** counts individual original citation problems. A mismatch against a known rule can also need review if that rule changes. A previously missing reference stays historical.
+
+| Decision | Reviewed | Unresolved | Next action |
+| --- | --- | --- | --- |
+| Pending | No | Yes | Inspect the evidence and expected behaviour. A note alone leaves the decision pending. |
+| Still valid | Yes | No | No update requested. |
+| Update needed | Yes | No | Track the artifact update separately and check its citations. |
+| Needs clarification | Yes | Yes | Resolve the question with the requirement owner. |
+
+**Review complete** means no pairs remain pending or in need of clarification. Follow-up updates may still be outstanding. Human decisions never change the machine findings. Exact quotations alone cannot establish semantic correctness or test coverage.
+
+### Local files and stale decisions
+
+- **Import JSON → Trace and proposal** accepts a complete trace object with `requirements` and `artifacts`, plus a proposed requirements array. An empty array removes every original rule. The trace filename becomes the review name. When replacing a review, the confirmation shows how many existing entries will carry over.
+- Matching IDs retain work only if the original and proposed text, artifact kind and text, and all quotes for that pair still match. Whitespace and duplicate counts matter. Citation order does not. Changed inputs clear the old decision and note and flag the affected pair for review. Removal counts as a change. If a pair leaves the queue, its old decision cannot reappear on a later edit.
+- **Save review JSON** downloads a version 1 object with `version`, `name`, `input` (`previous` and `nextRequirements`) and `decisions`. Each entry stores `requirementId`, `artifactId`, `decision`, `note` and a `basis` containing the reviewed text, kind and sorted quotes. A removed proposal uses `null`. Untouched pairs default to Pending. Files contain the full inputs and notes in plain text.
+- **Saved review** replaces the session with the file's inputs and decisions. SpecReplay validates the file and recomputes both analyses. Duplicate or dangling entries, unknown fields, imported machine results, unsupported versions and malformed files leave the open session intact. A valid entry with outdated evidence returns to Pending. Files have no signature or reviewer authentication.
+- **Export Markdown report** covers the full comparison even while searching or filtering. It includes original and revised rules, affected artifacts, reasons, citation status, decisions, notes, historical issues, unresolved pairs and follow-up work. Imported prose is escaped. The report is for sharing and cannot resume a session.
+
+There is no autosave, cloud sync or review history. Reset, clearing a review and replacing unsaved work require confirmation. Browsers may skip exit warnings, especially on mobile. Starting a JSON download clears the unsaved flag. Check the file was saved before closing the tab, since the app cannot verify completion on disk.
 
 ## Verify the workspace and MCP tools
 
@@ -45,6 +66,8 @@ npm run build
 npx playwright install chromium
 npm run test:browser
 ```
+
+Prompt 04 passed both TypeScript checks, 52 unit and integration tests, 14 Chromium tests, the MCP demo and the production build on Node 24.12.0. The build still reports two Lucide directive warnings. See the [verification log](docs/PROGRESS.md) for cross-browser checks and limitations.
 
 ### MCP demo
 
@@ -79,7 +102,7 @@ Look for a tool call in the agent's activity and compare its output to the origi
 
 ## What runs where
 
-`src/audit.ts` and `src/review.ts` contain the shared Zod schemas and deterministic TypeScript functions. The React app under `web/` imports both directly. `web/workspace.ts` groups the results by requirement and artifact, while `web/diff.ts` only controls the visual diff. The browser bundle includes its own Inter fonts and icons.
+`src/audit.ts` and `src/review.ts` contain the shared Zod schemas and deterministic TypeScript functions. The React app under `web/` imports both directly. `web/workspace.ts` groups the results by requirement and artifact, while `web/diff.ts` only controls the visual diff. The browser bundle includes its own Inter fonts and icons. The independent TypeScript modules `web/decisions.ts`, `web/reviewFile.ts` and `web/report.ts` handle review state, versioned files and Markdown generation.
 
 `src/server.ts` exposes the same core over stdio. `scripts/demo.ts` and `tests/server.test.ts` use real SDK clients with a separate server process. Both tools accept data directly, take no file paths, make no network calls and return structured results with the same JSON as a text fallback.
 
@@ -117,6 +140,6 @@ The comparison follows explicit citations only. Uncited dependencies require ind
 
 ## Build it further
 
-Prompt 04 in [BUILD_GUIDE.md](BUILD_GUIDE.md) covers review decisions and export. See [the progress log](docs/PROGRESS.md) for verified results and [the study protocol](docs/RESEARCH.md) before collecting data. All examples are synthetic.
+The next milestone is Prompt 05 in [BUILD_GUIDE.md](BUILD_GUIDE.md), verification of the editor connection. See [the progress log](docs/PROGRESS.md) for verified results and [the study protocol](docs/RESEARCH.md) before collecting data. All examples are synthetic.
 
 Official references: [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) · [Codex MCP](https://developers.openai.com/codex/mcp/) · [Antigravity MCP](https://antigravity.google/docs/mcp/) · [Codex project instructions](https://developers.openai.com/codex/guides/agents-md/).

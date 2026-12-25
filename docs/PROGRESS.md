@@ -65,13 +65,28 @@ C • Tournament exception added to the original policy
 - Ran `npm run dev -- --strictPort` at `http://127.0.0.1:5173/`. Inspected the 1440 × 900 and 390 × 844 layouts. Tested the production build in Chromium and WebKit with no browser console errors or warnings. Fixed reset retaining filters, a highlight wrapping onto a blank space and outside-tap handling in WebKit.
 - No Prompt 03 blockers. The live editor connection remains a separate Prompt 05 check.
 
-## 04 · Next build
+## 04 · Human review and export complete · 2026-12-26
 
-Run Prompt 04 in [BUILD_GUIDE.md](../BUILD_GUIDE.md) for human review decisions and export.
+- Added pair-level decisions and optional notes in `web/decisions.ts` (`a3337f1`). Each affected requirement–artifact pair counts once across the workspace. Pending and Needs clarification are unresolved. Clarification counts as reviewed, and Update needed tracks follow-up work. A reviewer can mark an item Still valid without changing its evidence status.
+- Added `web/reviewFile.ts`, `web/report.ts` and shared JSON reading in `web/input.ts` (`5df7e41`). Version 1 saves the name, both input snapshots, decisions, notes and the text and citations each decision used. Resume validates the file and runs both engines again. The Markdown report includes all affected pairs, reasons, quotes, historical problems, unresolved items and follow-up actions regardless of filters.
+- Integrated the controls in `web/App.tsx`, `web/Review.tsx`, `web/Dialogs.tsx`, `web/ActionMenu.tsx`, `web/ReviewControls.tsx`, `web/controls.css` and `web/main.tsx` (`bdbb283`). Changing either rule text, the artifact kind or text, or that pair's supporting quotes clears its obsolete decision and note. A stale pair reopens as Pending. Replacing inputs preserves matching work after confirmation. Restoring an unchanged rule removes its pairs from the queue.
+- Updated the [README](../README.md), build guide and this log. Captured the [desktop](screenshots/review_desktop.png) and [mobile](screenshots/review_mobile.png) views and downloaded the [sample tournament report](../examples/tournament-review.md) from the production build. Both original JSON fixtures, the MCP tools, dependencies and lockfile are unchanged.
+
+### Verification
+
+- Node 24.12.0 ran `npm run check`. Both strict TypeScript checks and all 52 tests passed, including the 34 previous tests, 10 decision tests in `tests/decisions.test.ts` and 8 file and report tests in `tests/exports.test.ts`. The generated report matches the checked-in sample byte for byte.
+- `npm run test:browser` passed all 14 Chromium tests in `tests/browser/workspace.test.ts`. Coverage includes cancelled and invalid imports, real downloads, keyboard input and focus, duplicate citations, clearing, filtering, empty and completed queues, and desktop and mobile workflows.
+- Verified the example on loopback. R2/T2 retained **Quote still matches** alongside **Needs clarification** and “Does the refund apply to tournament bookings?” Saving and reopening JSON restored both human fields. A 24-to-12-hour edit changed the quote to a mismatch and reset T2 to Pending without preserving the obsolete note. Decisions on R1/S1 and R1/T1 survived. Confirmed the browser exit prompt in Chromium.
+- `npm run demo` discovered both tools over stdio and passed the original, 12-hour and tournament scenarios. `npm run build` produced the static app. Vite reported two module-level directive warnings from Lucide's `Icon.mjs` and `context.mjs`. Both declare `"use client"`. This build runs entirely in the browser. Kept the warnings visible and the bundler configuration unchanged.
+- Inspected desktop and mobile renders from 320 to 1440 pixels wide. Tested the development server at `http://127.0.0.1:5173/` and production preview in Chromium, plus production preview in WebKit and Firefox. Downloads, re-import and invalidation passed across all three engines with no console errors, warnings or horizontal overflow. Fixed an overlapping notification and made stale decisions visible even after collapsing a card.
+- No blockers. Reviews live in the open tab until saved. There is no autosave or reviewer authentication. Download initiation clears the unsaved flag, and browsers cannot guarantee exit prompts or confirm the file reached disk.
+
+## 05 · Next build
+
+Prompt 05 in [BUILD_GUIDE.md](../BUILD_GUIDE.md) covers verification of the live editor connection. It remains unstarted.
 
 ## Remaining milestones
 
-- [ ] 04 · Record decisions and export a pull-request summary.
 - [ ] 05 · Verify both tool calls in the Codex extension.
 - [ ] 06 · Validate the release from a clean copy and add CI.
 
