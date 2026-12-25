@@ -1,0 +1,47 @@
+dialog {
+  margin: auto; background: white; color: inherit; width: min(480px, calc(100vw - 32px)); padding: 0;
+  border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 80px #17223126;
+  max-width: 100%; max-height: calc(100dvh - 40px); animation: enter .15s ease-out;
+}
+dialog::backdrop { background: #101c2b52; }
+dialog header, dialog footer {
+  display: flex; align-items: center; padding: 16px 22px; gap: 9px;
+}
+dialog header { border-bottom: 1px solid var(--line); justify-content: space-between; }
+dialog header h2 { font-size: 19px; }
+dialog footer { justify-content: flex-end; border-top: 1px solid var(--line); }
+dialog footer button { min-height: 37px; }
+.fields { padding: 22px; display: grid; gap: 18px; }
+.fields > * { min-width: 0; }
+.fields p { line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; }
+.fields label { display: grid; gap: 8px; font-size: 13px; font-weight: 570; }
+.fields label > span { display: flex; align-items: center; gap: 7px; }
+.fields label > small, .fields .limit { color: var(--muted); font-size: 12px; font-weight: 430; }
+.fields .limit { justify-content: flex-end; }
+.fields input, .fields textarea {
+  width: 100%; border: 1px solid var(--edge); border-radius: 7px; background: white; font-size: 14px;
+  padding: 10px 12px; font-weight: 430; line-height: 1.6;
+}
+.fields input[type=file] { font-size: 13px; padding: 7px; }
+.fields input::file-selector-button {
+  font: inherit; font-weight: 540; background: var(--subtle); border: 1px solid var(--line);
+  padding: 5px 9px; margin-right: 10px; color: inherit; border-radius: 5px; cursor: pointer;
+}
+.fields textarea { resize: vertical; min-height: 90px; max-height: 45dvh; }
+.fields blockquote { margin-top: 0; }
+.fields .error, .fields .warning { color: var(--red); font-size: 13px; white-space: pre-line; }
+.fields .warning { color: var(--amber); }
+button.danger, button.danger:not(:disabled):hover { color: white; background: var(--red); border-color: var(--red); }
+.drawer {
+  width: min(360px, 94vw); height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0;
+  background: #f8f9fa;
+}
+.drawer[open] { display: flex; flex-direction: column; }
+.drawer header { padding: 14px 20px; }
+.drawer .list-controls { padding-top: 0; position: relative; }
+.drawer .list-controls .row { position: absolute; right: 65px; top: -47px; }
+.drawer .list-controls h2 { display: none; }
+.drawer .requirements { flex: 1; }
+.spin { animation: rotate 1s linear infinite; }
+@keyframes rotate { to { transform: rotate(360deg); } }
+@keyframes enter { from { opacity: 0; transform: translateY(4px); } }

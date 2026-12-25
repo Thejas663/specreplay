@@ -1,0 +1,126 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import { visibleSpaces, wordDiff } from "../web/diff.ts";
+import { applyEdit, importPair } from "../web/input.ts";
+import { compare, filterRules, quoteLabel, selectRule, type Snapshots } from "../web/workspace.ts";
+
+const file = (data: unknown) => new File([JSON.stringify(data)], "data.json");
+const original = await readFile(new URL("../examples/cricket.json", import.meta.url), "utf8");
+const tournament = await readFile(new URL("../examples/tournament-requirements.json", import.meta.url), "utf8");
+const trace = new File([original], "cricket.json");
+const example = await importPair(trace, new File([tournament], "proposal.json"));
+
+test("the initial selection, distinct count and surviving citation come from the fixture pair", () => {
+  const view = compare(example);
+  const current = selectRule(view.rules)!;
+  assert.equal(current.id, "R2");
+  assert.deepEqual([view.changeCount, view.affectedCount, view.issueCount], [1, 1, 2]);
+  assert.deepEqual(current.links.map(item => item.artifact.id), ["T2"]);
+  assert.equal(quoteLabel(current.links[0]!.citations[0]!), "Quote still matches");
+  assert.deepEqual([...view.issues.keys()], ["R3", "R9"]);
+  assert.equal(view.issues.get("R9")?.get("T4")?.citations[0]?.quote, "Collect a deposit.");
+});
+
+test("editing a number and restoring the source updates the queue without mutating either fixture", () => {
+  const updated = applyEdit(example, { kind: "edit", id: "R2", text: "Allow cancellation at least 12 hours before practice." });
+  const linked = selectRule(compare(updated).rules)!.links[0]!;
+  assert.equal(quoteLabel(linked.citations[0]!), "Quote mismatch");
+  assert.ok(linked.needsReview);
+  const restored = compare(applyEdit(updated, { kind: "restore", id: "R2" }));
+  assert.deepEqual([restored.changeCount, restored.affectedCount, restored.issueCount], [0, 0, 2]);
+  assert.equal(restored.rules[1]?.links[0]?.needsReview, false);
+  assert.deepEqual(updated.previous, JSON.parse(original));
+  assert.deepEqual(example.nextRequirements, JSON.parse(tournament));
+});
+
+test("an artifact counts once across rules and retains repeated evidence in the original order", () => {
+  const input: Snapshots = {
+    previous: {
+      requirements: [{ id: "A", text: "Book a court." }, { id: "B", text: "Pay now." }],
+      artifacts: [{ id: "S", kind: "spec", text: "Book and pay.", evidence: [
+        { requirementId: "A", quote: "Book" }, { requirementId: "B", quote: "Pay" },
+        { requirementId: "A", quote: "court." }, { requirementId: "A", quote: "net." },
+      ] }],
+    },
+    nextRequirements: [{ id: "A", text: "Book a net." }],
+  };
+  const view = compare(input);
+  assert.equal(view.affectedCount, 1);
+  assert.equal(view.rules[0]?.links.length, 1);
+  assert.deepEqual(view.rules[0]?.links[0]?.citations.map(c => [c.index, c.quote, quoteLabel(c)]), [
+    [0, "Book", "Quote still matches"], [2, "court.", "Quote mismatch"], [3, "net.", "Quote now matches"],
+  ]);
+  const prior = view.issues.get("A")!.get("S")!.citations[0]!;
+  assert.equal(quoteLabel(prior, true), "Quote mismatch");
+  assert.equal(quoteLabel(view.rules[1]!.links[0]!.citations[0]!), "Requirement removed");
+});
+
+test("previous unknown sources stay historical after adding a matching proposal", () => {
+  const view = compare(applyEdit(example, { kind: "add", id: "R9", text: "Collect a deposit." }));
+  const link = view.issues.get("R9")!.get("T4")!;
+  assert.equal(quoteLabel(link.citations[0]!, true), "Unknown requirement");
+  assert.equal(link.needsReview, false);
+  assert.equal(view.affectedCount, 1);
+});
+
+test("search covers both snapshots and the changed filter includes additions and removals", () => {
+  const removed = applyEdit(example, { kind: "remove", id: "R1" });
+  const input = applyEdit(removed, { kind: "add", id: "R4", text: "New rule." });
+  const { rules } = compare(input);
+  const changes = filterRules(rules, "", true);
+  assert.deepEqual(changes.map(r => r.change), ["removed", "changed", "added"]);
+  assert.equal(changes[2]?.links.length, 0);
+  assert.equal(selectRule(changes, "R3")?.id, "R1");
+  assert.equal(filterRules(rules, "OVERLAP", false)[0]?.id, "R1");
+  assert.equal(filterRules(rules, " Tournament ", false)[0]?.id, "R2");
+  assert.equal(filterRules(rules, "r3", false)[0]?.id, "R3");
+  assert.equal(selectRule(filterRules(rules, "missing", true)), undefined);
+});
+
+test("an empty proposal removes every rule and any original can be restored", async () => {
+  const removed = await importPair(trace, file([]));
+  const view = compare(removed);
+  assert.ok(view.rules.every(r => r.change === "removed" && r.proposed === undefined));
+  assert.equal(view.affectedCount, 4);
+  assert.equal(compare(applyEdit(removed, { kind: "restore", id: "R1" })).changeCount, 2);
+});
+
+test("an invalid pair rejects with the failing file or field before state can be replaced", async () => {
+  await assert.rejects(importPair(trace, file([...example.nextRequirements, ...example.nextRequirements])),
+    /nextRequirements.*Duplicate requirement ID/);
+  await assert.rejects(importPair(trace, file([{ id: "R1", text: " " }])), /nextRequirements\[0\].text/);
+  await assert.rejects(importPair(new File(["{"], "bad.json"), file([])), /Previous trace.*invalid JSON/);
+  await assert.rejects(importPair(trace, new File(["not-json"], "bad.json")), /Proposed requirements.*invalid JSON/);
+  await assert.rejects(importPair(file({ requirements: [] }), file([])), /previous.requirements/);
+});
+
+test("local edits reject invalid IDs, duplicates, deleted IDs and blank text", () => {
+  assert.throws(() => applyEdit(example, { kind: "add", id: "R2", text: "New" }), /already exists/);
+  assert.throws(() => applyEdit(example, { kind: "add", id: "Bad ID", text: "New" }), /nextRequirements\[3\].id/);
+  assert.throws(() => applyEdit(example, { kind: "edit", id: "R2", text: " " }), /nonblank/);
+  const removed = applyEdit(example, { kind: "remove", id: "R2" });
+  assert.throws(() => applyEdit(removed, { kind: "add", id: "R2", text: "New" }), /Restore/);
+});
+
+test("the visual diff marks only the exception and handles punctuation and repeated words", () => {
+  const { previous, proposed } = selectRule(compare(example).rules)!;
+  const diff = wordDiff(previous, proposed);
+  assert.deepEqual(diff.filter(p => p.added || p.removed).map(p => p.highlight), ["Tournament bookings are exempt."]);
+  const repeat = wordDiff("Book now now.", "Book now!");
+  assert.equal(repeat.filter(p => p.removed).map(p => p.value).join(""), " now.");
+  assert.equal(repeat.find(p => p.added)?.value, "!");
+});
+
+test("visual diffs preserve both source strings and make changed whitespace visible", () => {
+  for (const [before, after] of [
+    ["A B", "A  B"], ["A\tB", "A\nB"], ["", "Only new."], ["Removed.", ""],
+    ["x".repeat(4000), "y".repeat(4000)], ["A B A B", "A A B"],
+  ] as const) {
+    const parts = wordDiff(before, after);
+    assert.equal(parts.filter(p => !p.added).map(p => p.value).join(""), before);
+    assert.equal(parts.filter(p => !p.removed).map(p => p.value).join(""), after);
+  }
+  assert.equal(wordDiff("A B", "A  B").filter(p => p.whitespace).length, 2);
+  assert.equal(visibleSpaces("  \t\n"), "··⇥↵\n");
+});
