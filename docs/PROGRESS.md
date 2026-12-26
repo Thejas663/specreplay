@@ -11,7 +11,7 @@
 
 - Added `reviewChanges` and the read-only `review_changes` tool. The comparison indexes complete source text by ID, groups affected specs and tests by rule and preserves each citation's status before and after the edit.
 - Changed `src/audit.ts`, `src/review.ts`, `src/server.ts`, `scripts/demo.ts`, `tests/review.test.ts`, `tests/server.test.ts`, `README.md` and `docs/PROGRESS.md`. Both synthetic fixtures and the dependency lockfile are unchanged.
-- `/usr/local/bin/node --version` returned `v24.12.0`. `npm run check` passed strict TypeScript and all 24 tests (21 unit, 3 real stdio). A separate TypeScript check of the two core modules with ES2023 and DOM libraries and no ambient Node types also passed.
+- `node --version` returned `v24.12.0`. `npm run check` passed strict TypeScript and all 24 tests (21 unit, 3 real stdio). A separate TypeScript check of the two core modules with ES2023 and DOM libraries and no ambient Node types also passed.
 - `npm run demo` discovered both tools. The original 24-to-12-hour replay changed T2's citation from exact to mismatched. Comparing [the original trace](../examples/cricket.json) with [the tournament snapshot](../examples/tournament-requirements.json) changed only R2. Only T2 entered review, with its quote still exact. T3 and T4 retained their previous citation issues.
 - No blockers for Prompt 02. The editor connection remains unverified and is scheduled for Prompt 05.
 
@@ -130,8 +130,21 @@ Started at `1e37dd5` with 80 passing tests. Added a synthetic [benchmark harness
 - **Remote Linux**. GitHub discovered the workflow and [push run 51935773896](https://github.com/Thejas663/specreplay/actions/runs/51935773896) passed on `main` at `728ad0c` with Node 24.24.0 and npm 11.21.3. All nine steps passed, including `npm ci --ignore-scripts`, both TypeScript checks, the MCP demo, production build and Chromium installation with Linux dependencies. All 64 unit and integration tests and 28 browser tests passed, with zero failures or skips.
 - Updated [BUILD_GUIDE.md](../BUILD_GUIDE.md) and this log. No blockers observed.
 
+## 06C · Release candidate sign-off · 2026-12-26
+
+**READY WITH DOCUMENTED NONBLOCKING LIMITATIONS** for local use. Verified source `a214c6a` on private `main`. No release-blocking defect was reproduced. The changes for this checkpoint are documentation only. Package `specreplay-mcp` remains private at `0.1.0`.
+
+- **Integrity and installation** — Checked the tracked files and fresh production assets for accidental credentials, personal paths, private study data and unwanted output. No such material was found. Local MCP settings stayed ignored and untracked. On macOS arm64 with Node 24.12.0 and npm 11.6.2, a disposable `git archive HEAD` passed `npm ci --ignore-scripts`, `npm ls --all` and `npm ls --all --package-lock-only`. The lockfile was byte-identical afterward. The original installation was left intact.
+- **Automated checks** — `npm run check` passed both TypeScript checks and 64 tests. `npm run test:browser` passed 28 Chromium tests. All 92 passed with zero failures, cancellations or skips. Coverage includes invalid UTF-8, mixed line endings, denied and unconfirmed downloads, revision-specific save confirmation, bounded diffs, pagination of 2,000 issues, modal isolation and complete exports. The [previous benchmark results](PERFORMANCE.md) still apply to the unchanged implementation.
+- **Production workflow** — `npm run build` succeeded. Served the new `dist/` with Vite preview on loopback. Chromium 151.0.7922.34, Firefox 153.0 and WebKit 26.5 each passed at 1440 × 900, 390 × 844 and 320 × 680. The documented refund question and Needs clarification decision produced an exact 1,411-byte match to the [sample report](../examples/tournament-review.md). Verified the JSON download on disk, confirmed the save, reloaded and resumed both fields. Changing 24 to 12 hours cleared the stale decision and note and produced a quote mismatch. Restoring R2 left zero affected artifacts and two historical issues. Keyboard navigation, Escape, focus return and exit protection passed. No horizontal overflow, console errors or unexpected external requests were observed.
+- **Clean stdio** — `npm run demo` and the integration tests discovered and invoked both tools. Invalid inputs were rejected. A separate SDK client check captured only JSON-RPC replies on stdout. Structured results matched the JSON text fallbacks and both required semantic review.
+- **Live editor** — Called the registered `audit_trace` and `review_changes` tools with the committed cricket and tournament examples. Results matched the clean client. Only R2 changed and only T2 needed review, with an exact quote before and after. T3 retained its mismatch and T4 its unknown R9 reference.
+- **Developer documentation** — Verified the [README](../README.md) quick start, configuration snippet targets, screenshots, local links and referenced modules. Added [architecture and data flow](ARCHITECTURE.md) and rendered its Mermaid diagram locally. The [build guide](../BUILD_GUIDE.md) records this checkpoint.
+
+The two Lucide directive warnings remain visible. Browser exit prompts and disk writes cannot be guaranteed. Reviews require explicit local saves and exported files contain plain text. Only explicit citations are traced. A person must assess meaning and coverage. The example is synthetic and provides no study results.
+
 ## Remaining milestones
 
-- [ ] **Next · Prompt 06C**. Remaining release checks are pending.
+- [ ] **Next · Prompt 07**. Not started.
 
 For each completed milestone record date, changed files, actual commands and results, blockers and the next prompt number.

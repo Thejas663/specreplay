@@ -2,7 +2,7 @@
 
 Build a developer tool that answers one question after a requirement changes. Which generated tests and specifications should a reviewer revisit, and why?
 
-**Prompt 06B is complete. Prompt 06C is next.** Open the existing `specreplay-mcp` folder in Antigravity. Paste one block into Codex at a time. The app and the editor integration use the same TypeScript logic. Keep the folder, package name and MCP server identifier stable.
+**Prompt 06C is complete. Prompt 07 is next and has not started.** The [verification log](docs/PROGRESS.md) records the local release candidate sign-off and limitations. Keep the folder, package name and MCP server identifier stable.
 
 | Milestone | Ship when |
 | --- | --- |
@@ -13,7 +13,7 @@ Build a developer tool that answers one question after a requirement changes. Wh
 | 05 · Editor connection | Complete. Both registered tools ran in Codex and matched the browser example. |
 | 06A · Release audit and fixes | Complete through 06A.2. A fresh installation passed 92 tests, the stdio demo and the production build. |
 | 06B · Continuous integration | Complete. [SpecReplay CI](https://github.com/Thejas663/specreplay/actions/runs/51935773896) passed all 92 tests, the stdio demo and the production build on Ubuntu. |
-| 06C · Remaining release checks | Pending. |
+| 06C · Release candidate verification | Complete. The clean install, 92 tests, production browser workflows and both MCP connections passed. |
 
 The first usable product is 02–04. Keep raw study runs, model comparisons and scoring in the research workflow. The product can review exported inputs from either workflow.
 
@@ -120,6 +120,10 @@ Add a minimal read-only GitHub Actions workflow for those checks. Reconcile READ
 [SpecReplay CI](.github/workflows/ci.yml) runs on pushes to `main`, pull requests targeting `main` and manual dispatch. A new run supersedes an older run for the same branch or pull request. The single read-only Ubuntu job selects Node from `.nvmrc`, caches npm downloads by lockfile and installs with `npm ci --ignore-scripts`.
 
 Local verification covered workflow validation, `npm run check` and `npm run demo`. The [first GitHub Actions run](https://github.com/Thejas663/specreplay/actions/runs/51935773896) also built the production workspace, installed Chromium with Linux dependencies and passed the browser suite. See [the progress log](docs/PROGRESS.md) for the verified counts.
+
+## Prompt 06C · Release candidate verification
+
+Verified the committed source at `a214c6a` from a clean Git archive. The browser workflow passed in Chromium, Firefox and WebKit, including byte-identical [Markdown export](examples/tournament-review.md), JSON resume and invalidation of an obsolete decision. Both registered editor tools matched the clean stdio results. See [architecture and data flow](docs/ARCHITECTURE.md) and the [sign-off record](docs/PROGRESS.md#06c--release-candidate-sign-off--2026-12-26).
 
 ## Recovery prompt
 
