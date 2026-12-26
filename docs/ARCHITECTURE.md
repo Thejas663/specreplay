@@ -6,6 +6,10 @@ SpecReplay has three independent entry points. The React workspace, Node CLI and
 flowchart TD
     Files["Trace and proposal"] --> App["React workspace"]
     Files --> CLI["scripts/cli.ts"]
+    Git["Base and proposed merge blobs"] --> Adapter["scripts/gitTrace.ts"]
+    Adapter -->|Base trace and proposed requirements| Model
+    Review --> Summary["scripts/impactSummary.ts"]
+    Summary --> Job["GitHub job summary or local Markdown"]
     App --> Model["src/comparison.ts"]
     CLI -->|review| Model
     CLI -->|audit| Audit["src/audit.ts"]
@@ -45,9 +49,15 @@ Each saved entry includes its original and proposed text, artifact kind and text
 
 ## Local CLI
 
-[cli.ts](../scripts/cli.ts) parses named arguments with Node's `parseArgs`. [cliFiles.ts](../scripts/cliFiles.ts) handles strict UTF-8 decoding and file writes. A complete temporary file is linked into place for a new destination or renamed over an explicitly replaceable file. [cliText.ts](../scripts/cliText.ts) formats terminal results. The CLI sends diagnostics to stderr and reserves stdout for results.
+[cli.ts](../scripts/cli.ts) and [reviewGit.ts](../scripts/reviewGit.ts) share [argument validation and diagnostics](../scripts/cliRuntime.ts) using Node's `parseArgs`. [cliFiles.ts](../scripts/cliFiles.ts) handles strict UTF-8 decoding and file writes. A complete temporary file is linked into place for a new destination or renamed over an explicitly replaceable file. [cliText.ts](../scripts/cliText.ts) formats terminal results. The CLI sends diagnostics to stderr and reserves stdout for results.
 
 The audit command calls `auditTrace`. Review starts a shared session with `startReview`, which uses `reviewChanges` through the comparison module. The optional exit policy checks the affected pair count after building the report. Historical issues alone cannot trigger it. See the [CLI contract](CLI.md).
+
+## Git and pull request review
+
+[gitTrace.ts](../scripts/gitTrace.ts) invokes Git without a shell, validates commit objects and regular-file tree entries, then reads raw blobs by ID. It validates both complete traces with `auditInput` and passes the original trace and proposed requirements to `startReview`. Artifact edits in the proposal cannot erase dependencies. No checkout, filesystem input or Git command enters the browser core.
+
+[impactSummary.ts](../scripts/impactSummary.ts) renders a bounded view of that session using the shared Markdown escaping and evidence labels. Counts cover all findings. The optional local export uses `saveReview` on the full session. The [PR workflow](PR_REVIEW.md) selects the trusted base for installation and execution and supplies the proposed merge SHA for data. Standard CI remains independent.
 
 ## Browser session and rendering limits
 

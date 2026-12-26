@@ -153,10 +153,19 @@ The two Lucide directive warnings remain visible. Browser exit prompts and disk 
 - Chromium, Firefox and WebKit resumed the default-policy CLI file on desktop and the policy-triggered file on mobile in the production build. Only R2 changed and only T2 needed review with an exact quote. T3 and T4 remained historical. A human decision and note survived JSON export and resume. Markdown matched the sample with the selected title.
 - At the owner's request, changed [Thejas663/specreplay](https://github.com/Thejas663/specreplay) to public after checking the history and existing workflow logs. Confirmed anonymous access. Local editor configurations remain ignored. The npm package remains private and unpublished.
 
-No blockers found. The CLI follows explicit evidence links and requires independent semantic review. There is no automatic pull request review or merge policy.
+At the end of 07A, the CLI supported local reviews only. It follows explicit evidence links and requires independent semantic review.
+
+## 07B · Automated requirement review implemented · 2026-12-27
+
+- Added the [tracked synthetic trace](../traces/cricket.json) and Git adapter in `ac3b97f`, [bounded summaries and full pending reviews](CLI.md#git-comparison) in `09f01e3`, the [PR workflow](../.github/workflows/specreplay-review.yml) in `e2a396c` and merge and browser regressions in `5e3a7cf`. Original examples, dependencies and standard CI remain unchanged.
+- Verified [the workflow contract](PR_REVIEW.md) with actionlint 1.7.12, YAML parsing and Bash syntax checks. Ran the actual shell steps against synthetic merge commits in a disposable shallow checkout. Unrelated changes skipped setup. A mismatched event base failed. The trusted base supplied the runtime and reviewer even when proposed scripts changed. Malformed and deleted traces exited 2 with failure summaries.
+- The job and local `review:git` summaries matched byte for byte. Only R2 changed and only T2 needed review. The tournament exception preserved the exact quote. A 12-hour policy produced a mismatch. T3 and T4 stayed historical. The large regression case preserved all 2,000 citations in the resumable inputs.
+- A clean Git archive of `5e3a7cf` passed `npm ci --ignore-scripts`, both dependency tree checks, `npm run check`, `npm run test:browser`, `npm run demo` and `npm run build` with Node 24.12.0 and npm 11.6.2 on macOS arm64. The lockfile stayed unchanged. All 111 previous tests and 17 new tests passed, totaling 98 Node and 30 Chromium tests. Both registered MCP tools matched the original CLI JSON and their text fallbacks.
+- Chromium, Firefox and WebKit resumed both Git-generated files on the clean production build. Each retained one Pending pair, both historical issues and the complete inputs on export. Chromium also verified the reviewer decision and note in the automated suite. The production module graph contained no Node, Git, CLI or MCP modules. The two existing Lucide build warnings remain.
+- [Standard Ubuntu CI](https://github.com/Thejas663/specreplay/actions/runs/51993497980) passed on pushed commit `5e3a7cf` with Node 24.24.0 and npm 11.21.3. All 128 tests passed with zero skips, along with both TypeScript checks, the stdio demo and production build. GitHub registered the separate PR workflow as active. Live PR execution remains unverified. No PR was created.
 
 ## Remaining milestones
 
-- [ ] **Next · Prompt 07B**. Not started.
+- [ ] **Next · Prompt 07C**. Verify the requirement review on a live pull request.
 
 For each completed milestone record date, changed files, actual commands and results, blockers and the next prompt number.

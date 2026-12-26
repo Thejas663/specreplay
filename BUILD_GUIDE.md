@@ -2,7 +2,7 @@
 
 Build a developer tool that answers one question after a requirement changes. Which generated tests and specifications should a reviewer revisit, and why?
 
-**Prompt 07A is complete. Prompt 07B is next.** The [verification log](docs/PROGRESS.md) records the release candidate sign-off, CLI checks and limitations. Keep the folder, package name and MCP server identifier stable.
+**Prompt 07B is complete. Prompt 07C is next.** The [verification log](docs/PROGRESS.md) distinguishes standard CI and local Git verification from the pending live PR check. Keep the folder, package name and MCP server identifier stable.
 
 | Milestone | Ship when |
 | --- | --- |
@@ -15,6 +15,7 @@ Build a developer tool that answers one question after a requirement changes. Wh
 | 06B · Continuous integration | Complete. [SpecReplay CI](https://github.com/Thejas663/specreplay/actions/runs/51935773896) passed all 92 tests, the stdio demo and the production build on Ubuntu. |
 | 06C · Release candidate verification | Complete. The clean install, 92 tests, production browser workflows and both MCP connections passed. |
 | 07A · Local CLI | Complete. The CLI audits traces, compares requirements and prepares pending reviews for the browser. All 111 local tests passed. |
+| 07B · Automated requirement review | Implemented and verified locally with 128 passing tests. Live PR execution remains pending. |
 
 The first usable product is 02–04. Keep raw study runs, model comparisons and scoring in the research workflow. The product can review exported inputs from either workflow.
 
@@ -129,6 +130,10 @@ Verified the committed source at `a214c6a` from a clean Git archive. The browser
 ## Prompt 07A · Local CLI
 
 The [CLI](docs/CLI.md) uses the [shared analysis and review modules](docs/ARCHITECTURE.md). The opt-in policy reports affected pairs locally. It does not post to pull requests or enforce a merge rule. A clean installation passed 82 Node tests, 29 Chromium tests, the stdio demo and the production build. The GitHub repository is public and the npm package remains private.
+
+## Prompt 07B · Automated requirement review
+
+The [PR workflow](docs/PR_REVIEW.md) runs the trusted base reviewer against two committed traces. The proposed merge supplies requirements and the base preserves the original evidence. Valid findings are advisory. The local Git command produces a bounded Markdown summary and optional complete review JSON. The workflow publishes only the summary. A push to `main` verifies standard CI. Live PR execution belongs to Prompt 07C.
 
 ## Recovery prompt
 

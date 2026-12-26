@@ -34,6 +34,18 @@ Use **Import JSON → Saved review → Resume review** in the workspace. The CLI
 
 Exit **0** means success, including findings by default. Exit **1** means `--fail-on-review` found affected pairs and still emitted the report. Exit **2** means an argument, input or operational error. See the [CLI reference](docs/CLI.md) for the complete contract.
 
+### Compare committed requirements
+
+[SpecReplay Requirement Review](docs/PR_REVIEW.md) compares [the tracked cricket trace](traces/cricket.json) on the PR base with the proposed merge into `main`. It uses the original artifacts even when the PR changes their citations. Affected pairs are advisory. Reviewers assess meaning, missing links and coverage.
+
+With Git installed and both full commit IDs available locally, run the same comparison from a trusted checkout.
+
+```sh
+npm run --silent review:git -- --base "$BASE_SHA" --head "$MERGE_SHA" --trace traces/cricket.json
+```
+
+The command prints Markdown. Use `--review-json` with a new file path to save the complete pending review for the workspace.
+
 ### Run the browser workspace
 
 ```sh
@@ -107,7 +119,9 @@ npm run test:browser
 
 [SpecReplay CI](.github/workflows/ci.yml) runs these checks on Ubuntu for pushes and pull requests to `main`, with manual runs also available. [View GitHub Actions runs](https://github.com/Thejas663/specreplay/actions/workflows/ci.yml).
 
-The suite includes 82 unit and integration tests and 29 Chromium tests, including a CLI-to-browser round trip. The build emits two Lucide directive warnings. See the [verification log](docs/PROGRESS.md) for clean installs and production browser checks, and [performance measurements](docs/PERFORMANCE.md) for large comparisons.
+The separate [PR workflow](.github/workflows/specreplay-review.yml) writes an impact summary to GitHub Actions. It skips unchanged traces and fails on invalid comparisons. Live PR verification is pending.
+
+The suite includes 98 unit and integration tests and 30 Chromium tests, including imports from both CLI review commands. Git is required for the isolated revision fixtures. The build emits two Lucide directive warnings. See the [verification log](docs/PROGRESS.md) for clean installs and production browser checks, and [performance measurements](docs/PERFORMANCE.md) for large comparisons.
 
 ### MCP demo
 

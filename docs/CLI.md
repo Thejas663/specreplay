@@ -53,3 +53,16 @@ Historical issues alone and changes without affected pairs return 0 even with th
 Existing outputs require `--force` with `--output`. The CLI rejects input aliases, symbolic link destinations and directories. It closes a private temporary file in the destination directory before installing it. New files require hard-link support. Forced replacements use a rename. Prefer `--output` for these safeguards because shell redirection can truncate a file before the CLI starts.
 
 Keep exported files out of public commits. Saved reviews contain the complete inputs in plain text. Markdown reports can also contain source text and notes.
+
+## Git comparison
+
+```sh
+npm run --silent review:git -- --help
+npm run --silent review:git -- --base "$BASE_SHA" --head "$MERGE_SHA" --trace traces/cricket.json
+```
+
+- Use full local commit IDs in the repository's object format, 40 or 64 hexadecimal digits. The command rejects branch names, abbreviated IDs, tags and missing commits. No fetch or checkout is performed.
+- `--trace` names the same repository-relative regular `.json` file in each commit. Each segment starts with an ASCII letter, digit or underscore and may also contain internal spaces, hyphens and dots. Trailing spaces or dots, traversal, absolute paths and symlinks are invalid. The path limit is 240 characters. Each blob must fit within 64 MiB and pass the complete trace schema.
+- The base supplies the artifacts and citations. Only requirements come from the proposed commit. Use the proposed merge as `--head` to reproduce a PR. The [workflow contract](PR_REVIEW.md) includes fetch commands, outcomes and sample output.
+- Markdown goes to stdout unless `--summary <file>` is set. Add `--review-json <file>` for the complete version 1 file named after the tracked path. Both flags require distinct new destinations in existing directories. Use paths without `..` segments. Each file is published exclusively. There is no overwrite option or transaction across files.
+- The Git command is advisory. It exits 0 for any valid comparison and 2 for invalid arguments, unavailable inputs or operational failures. Diagnostics go to stderr. The regular CLI's `--fail-on-review` policy applies only to `cli -- review`.
