@@ -4,15 +4,39 @@ SpecReplay is a local review tool that shows which specifications and tests to r
 
 A test can quote a rule exactly and still need review. In the cricket example, a new tournament exception leaves the quoted cancellation rule intact. SpecReplay flags the linked test. A reviewer decides whether its full-refund expectation still holds.
 
-Use the React workspace to record decisions or call the read-only MCP tools `audit_trace` and `review_changes` from an editor. Both use the same [TypeScript core](docs/ARCHITECTURE.md).
+Run the [CLI](docs/CLI.md) against local files, record decisions in the React workspace or call the read-only MCP tools `audit_trace` and `review_changes` from an editor. All three use the same [TypeScript core](docs/ARCHITECTURE.md).
 
-## Run the browser workspace
+## Quick start
 
 Use Node.js 24 with npm in the folder containing `package.json`. The repository's `.nvmrc` selects Node 24.
 
 ```sh
 node --version
 npm ci --ignore-scripts
+```
+
+### Audit and review from the terminal
+
+```sh
+npm run --silent cli -- audit --input examples/cricket.json
+npm run --silent cli -- review --previous examples/cricket.json --next examples/tournament-requirements.json
+```
+
+Only R2 changed. T2 needs review even though its quote still matches. T3 and T4 remain separate historical issues. To start a browser review with these inputs, save a version 1 file.
+
+```sh
+npm run --silent cli -- review --previous examples/cricket.json \
+  --next examples/tournament-requirements.json --name "Tournament bookings" \
+  --format review-json --output "Tournament review.json"
+```
+
+Use **Import JSON → Saved review → Resume review** in the workspace. The CLI refuses to replace existing files unless you pass `--force`. Use `--format json` for the engine result or `--format markdown` for a review report.
+
+Exit **0** means success, including findings by default. Exit **1** means `--fail-on-review` found affected pairs and still emitted the report. Exit **2** means an argument, input or operational error. See the [CLI reference](docs/CLI.md) for the complete contract.
+
+### Run the browser workspace
+
+```sh
 npm run dev
 ```
 
@@ -81,9 +105,9 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-[SpecReplay CI](.github/workflows/ci.yml) runs these checks on Ubuntu for pushes and pull requests to `main`, with manual runs also available. [View GitHub Actions runs](https://github.com/Thejas663/specreplay/actions/workflows/ci.yml) with repository access.
+[SpecReplay CI](.github/workflows/ci.yml) runs these checks on Ubuntu for pushes and pull requests to `main`, with manual runs also available. [View GitHub Actions runs](https://github.com/Thejas663/specreplay/actions/workflows/ci.yml).
 
-Clean macOS and Ubuntu runs passed all 92 tests (64 unit and integration, 28 Chromium), the demo and the production build. The build emits two Lucide directive warnings. Separate production checks covered Chromium, Firefox and WebKit at widths from 320 to 1440 pixels. See the [verification log](docs/PROGRESS.md) and [performance measurements](docs/PERFORMANCE.md).
+The suite includes 82 unit and integration tests and 29 Chromium tests, including a CLI-to-browser round trip. The build emits two Lucide directive warnings. See the [verification log](docs/PROGRESS.md) for clean installs and production browser checks, and [performance measurements](docs/PERFORMANCE.md) for large comparisons.
 
 ### MCP demo
 

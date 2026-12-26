@@ -52,7 +52,7 @@ C • Tournament exception added to the original policy
 
 ## Private GitHub checkpoint
 
-- The first checkpoint, `53863e0`, contains the completed work from Prompts 01 and 02. GitHub confirmed `Thejas663` as author and committer. Local `main` tracks `origin/main` in the private [Thejas663/specreplay](https://github.com/Thejas663/specreplay) repository.
+- The first checkpoint, `53863e0`, contains the completed work from Prompts 01 and 02. GitHub confirmed `Thejas663` as author and committer. Local `main` tracked `origin/main` in [Thejas663/specreplay](https://github.com/Thejas663/specreplay), then private.
 - Node 24.12.0 passed `npm run check` (24 tests) and `npm run demo` before the initial commit. The staged files passed the credential and personal-path scan.
 - Follow the [Git workflow](../AGENTS.md#git-workflow) when shipping each subsequent milestone.
 
@@ -67,8 +67,8 @@ C • Tournament exception added to the original policy
 
 ## 04 · Human review and export complete · 2026-12-26
 
-- Added pair-level decisions and optional notes in `web/decisions.ts` (`a3337f1`). Each affected requirement–artifact pair counts once across the workspace. Pending and Needs clarification are unresolved. Clarification counts as reviewed, and Update needed tracks follow-up work. A reviewer can mark an item Still valid without changing its evidence status.
-- Added `web/reviewFile.ts`, `web/report.ts` and shared JSON reading in `web/input.ts` (`5df7e41`). Version 1 saves the name, both input snapshots, decisions, notes and the text and citations each decision used. Resume validates the file and runs both engines again. The Markdown report includes all affected pairs, reasons, quotes, historical problems, unresolved items and follow-up actions regardless of filters.
+- Added pair-level decisions and optional notes (`a3337f1`, now in [decisions.ts](../src/decisions.ts)). Each affected requirement–artifact pair counts once across the workspace. Pending and Needs clarification are unresolved. Clarification counts as reviewed, and Update needed tracks follow-up work. A reviewer can mark an item Still valid without changing its evidence status.
+- Added review files, reports and shared JSON reading in `web/input.ts` (`5df7e41`). The export modules now live in [reviewFile.ts](../src/reviewFile.ts) and [report.ts](../src/report.ts). Version 1 saves the name, both input snapshots, decisions, notes and the text and citations each decision used. Resume validates the file and runs both engines again. The Markdown report includes all affected pairs, reasons, quotes, historical problems, unresolved items and follow-up actions regardless of filters.
 - Integrated the controls in `web/App.tsx`, `web/Review.tsx`, `web/Dialogs.tsx`, `web/ActionMenu.tsx`, `web/ReviewControls.tsx`, `web/controls.css` and `web/main.tsx` (`bdbb283`). Changing either rule text, the artifact kind or text, or that pair's supporting quotes clears its obsolete decision and note. A stale pair reopens as Pending. Replacing inputs preserves matching work after confirmation. Restoring an unchanged rule removes its pairs from the queue.
 - Updated the [README](../README.md), build guide and this log. Captured the [desktop](screenshots/review_desktop.png) and [mobile](screenshots/review_mobile.png) views and downloaded the [sample tournament report](../examples/tournament-review.md) from the production build. Both original JSON fixtures, the MCP tools, dependencies and lockfile are unchanged.
 
@@ -143,8 +143,20 @@ Started at `1e37dd5` with 80 passing tests. Added a synthetic [benchmark harness
 
 The two Lucide directive warnings remain visible. Browser exit prompts and disk writes cannot be guaranteed. Reviews require explicit local saves and exported files contain plain text. Only explicit citations are traced. A person must assess meaning and coverage. The example is synthetic and provides no study results.
 
+## 07A · Local CLI complete · 2026-12-26
+
+- Moved comparison, decisions, report generation and version 1 review files into the [shared core](ARCHITECTURE.md) in `574c809`. The browser keeps its own rendering and filtering. Both MCP contracts and the synthetic fixtures are unchanged.
+- Added [audit and review commands](CLI.md) in `a579d70` with strict UTF-8 and schema validation, protected file output and 18 child-process tests. Default findings exit 0. With `--fail-on-review`, affected pairs exit 1 after output. Argument, validation and operational errors exit 2. Historical issues alone do not trigger the policy.
+- Added the Chromium interoperability test in `4d2303f`. It generates a CLI review, resumes it in the existing workspace, checks the tournament findings and exports a human decision and note.
+- Verified the source at `4d2303f` in a clean Git archive on macOS arm64 with Node 24.12.0 and npm 11.6.2. `npm ci --ignore-scripts` and both dependency tree checks passed with an unchanged lockfile. `npm run check` passed both TypeScript checks and 82 tests. `npm run test:browser` passed 29 Chromium tests. All 92 previous tests remain. The total is 111, with no failures or skips.
+- Ran all 11 documented npm CLI examples. Both registered editor tools matched the CLI JSON and their text fallbacks. `npm run demo` verified the real stdio tools. `npm run build` passed with the two existing Lucide warnings. The production module graph contained no Node built-ins, CLI or MCP server modules.
+- Chromium, Firefox and WebKit resumed the default-policy CLI file on desktop and the policy-triggered file on mobile in the production build. Only R2 changed and only T2 needed review with an exact quote. T3 and T4 remained historical. A human decision and note survived JSON export and resume. Markdown matched the sample with the selected title.
+- At the owner's request, changed [Thejas663/specreplay](https://github.com/Thejas663/specreplay) to public after checking the history and existing workflow logs. Confirmed anonymous access. Local editor configurations remain ignored. The npm package remains private and unpublished.
+
+No blockers found. The CLI follows explicit evidence links and requires independent semantic review. There is no automatic pull request review or merge policy.
+
 ## Remaining milestones
 
-- [ ] **Next · Prompt 07**. Not started.
+- [ ] **Next · Prompt 07B**. Not started.
 
 For each completed milestone record date, changed files, actual commands and results, blockers and the next prompt number.

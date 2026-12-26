@@ -1,23 +1,26 @@
 # SpecReplay architecture
 
-SpecReplay has two entry points. The React workspace imports the same TypeScript analysis functions as the local MCP server. Either entry point can run on its own. Only the workspace holds a human review session.
+SpecReplay has three independent entry points. The React workspace, Node CLI and local MCP server use one deterministic TypeScript core. The CLI can prepare a pending review. The workspace lets a person record decisions and notes.
 
 ```mermaid
 flowchart TD
-    Files["Example, imported JSON or proposal edits"] --> App["React workspace"]
-    App --> Model["web/workspace.ts"]
+    Files["Trace and proposal"] --> App["React workspace"]
+    Files --> CLI["scripts/cli.ts"]
+    App --> Model["src/comparison.ts"]
+    CLI -->|review| Model
+    CLI -->|audit| Audit["src/audit.ts"]
     Client["MCP client"] <-->|stdio| Server["src/server.ts"]
-    Model --> Audit["src/audit.ts"]
+    Model --> Audit
     Model --> Impact["src/review.ts"]
     Server -->|audit_trace| Audit
     Server -->|review_changes| Impact
     Impact -->|Schemas and quoteStatus| Audit
-    Model -->|Grouped findings| Review["web/decisions.ts"]
+    Model -->|Grouped findings| Review["src/decisions.ts"]
     App -->|Decisions and notes| Review
-    Review --> Save["web/reviewFile.ts"]
-    Save -->|Version 1 JSON| Files
-    Review --> Report["web/report.ts"]
-    Report --> Markdown["Markdown download"]
+    Review --> Save["src/reviewFile.ts"]
+    Save -->|Resume version 1 JSON| App
+    Review --> Report["src/report.ts"]
+    Report --> Markdown["Markdown report"]
 ```
 
 ## Shared analysis
@@ -29,19 +32,28 @@ flowchart TD
 
 For example, the [tournament proposal](../examples/tournament-requirements.json) changes R2 outside T2's quote. The quote stays exact and T2 still needs review. Neither tool infers uncited dependencies or decides whether a refund is justified. Both return `semanticReview: "required"`.
 
-## Browser session
+## Shared review and export
 
-[App.tsx](../web/App.tsx) starts with the synthetic example. [input.ts](../web/input.ts) rejects invalid UTF-8 before parsing JSON and applies textarea edits to the original string to preserve untouched line endings. [workspace.ts](../web/workspace.ts) combines the two analyses by artifact ID and evidence index, then groups citations by requirement and artifact.
+[comparison.ts](../src/comparison.ts) combines the two analyses by artifact ID and evidence index, then groups citations by requirement and artifact. It retains the original change report for machine-readable output.
 
-[decisions.ts](../web/decisions.ts) tracks one decision and optional note per affected requirement–artifact pair. Pending is the default. Needs clarification counts as reviewed and unresolved. Update needed creates follow-up work. Decisions leave machine findings unchanged.
+[decisions.ts](../src/decisions.ts) tracks one decision and optional note per affected requirement–artifact pair. Pending is the default. Needs clarification counts as reviewed and unresolved. Update needed creates follow-up work. Decisions leave machine findings unchanged.
 
 Each saved entry includes its original and proposed text, artifact kind and text, and sorted quotes for that pair. Reordering quotes preserves a decision. Changing the text or duplicate count invalidates it. A stale pair returns to Pending without its old note. A live edit drops pairs that leave the queue.
 
-- [reviewFile.ts](../web/reviewFile.ts) saves the review name, inputs and recorded decisions in plain-text version 1 JSON. Resume validates the file, recomputes findings and rejects duplicate or dangling entries before accepting the session.
-- [report.ts](../web/report.ts) escapes imported prose and builds a Markdown report for sharing. Both exports use the complete session regardless of filters or page. Only JSON can resume a review.
-- [ReviewControls.tsx](../web/ReviewControls.tsx) requests browser downloads. The exit warning stays active for unsaved edits until the reviewer confirms the current JSON revision. The app cannot verify disk writes or guarantee a browser exit prompt. There is no autosave or server-side history.
+- [reviewFile.ts](../src/reviewFile.ts) saves the review name, inputs and recorded decisions in plain-text version 1 JSON. Resume validates the file, recomputes findings and rejects duplicate or dangling entries before accepting the session.
+- [report.ts](../src/report.ts) escapes imported prose and builds a Markdown report for sharing. Both exports use the complete session regardless of filters or page. Only version 1 review JSON can resume a review.
 
-## Rendering limits
+## Local CLI
+
+[cli.ts](../scripts/cli.ts) parses named arguments with Node's `parseArgs`. [cliFiles.ts](../scripts/cliFiles.ts) handles strict UTF-8 decoding and file writes. A complete temporary file is linked into place for a new destination or renamed over an explicitly replaceable file. [cliText.ts](../scripts/cliText.ts) formats terminal results. The CLI sends diagnostics to stderr and reserves stdout for results.
+
+The audit command calls `auditTrace`. Review starts a shared session with `startReview`, which uses `reviewChanges` through the comparison module. The optional exit policy checks the affected pair count after building the report. Historical issues alone cannot trigger it. See the [CLI contract](CLI.md).
+
+## Browser session and rendering limits
+
+[App.tsx](../web/App.tsx) starts with the synthetic example. [input.ts](../web/input.ts) rejects invalid UTF-8 and applies textarea edits to the original string to preserve untouched line endings. [workspace.ts](../web/workspace.ts) handles filtering, selection, paging and citation labels.
+
+[ReviewControls.tsx](../web/ReviewControls.tsx) requests browser downloads. The exit warning stays active for unsaved edits until the reviewer confirms the current JSON revision. The app cannot verify disk writes or guarantee a browser exit prompt. There is no autosave or server-side history.
 
 [diff.ts](../web/diff.ts) bounds word highlighting at 256 token edits. [Review.tsx](../web/Review.tsx) shows both full texts if a replacement exceeds that budget. Historical issues use pages of at most 40 citations, keeping each artifact's evidence for one rule together. These limits affect presentation only. See the [benchmark method and results](PERFORMANCE.md).
 
@@ -49,4 +61,4 @@ Each saved entry includes its original and proposed text, artifact kind and text
 
 [server.ts](../src/server.ts) registers two read-only tools with the MCP TypeScript SDK. The server receives data over stdio, validates inputs and returns structured results with a matching JSON text fallback. It reserves stdout for protocol messages. It accepts no file paths and stores no review state.
 
-[SpecReplay CI](../.github/workflows/ci.yml) installs from the lockfile on Ubuntu and runs both TypeScript checks, Node tests, the [stdio demo](../scripts/demo.ts), the production build and [Chromium tests](../tests/browser/workspace.test.ts). The [MCP tests](../tests/server.test.ts) start a separate server process. Browser tests use a Vite development server. Production preview in three browser engines and registered editor connections are separate [release checks](PROGRESS.md).
+[SpecReplay CI](../.github/workflows/ci.yml) installs from the lockfile on Ubuntu and runs both TypeScript checks, Node tests, the [stdio demo](../scripts/demo.ts), the production build and [Chromium tests](../tests/browser/workspace.test.ts). The [MCP tests](../tests/server.test.ts) start a separate server process. [CLI tests](../tests/cli.test.ts) invoke real child processes in a temporary directory. Chromium resumes a CLI-generated file and exports a human decision through the Vite development workspace. Production preview and registered editor connections are separate [release checks](PROGRESS.md).

@@ -13,7 +13,7 @@ Read README.md and docs/PROGRESS.md first. Use the requested numbered prompt in 
 
 - Before staging, verify that `git rev-parse --show-toplevel` matches the project directory. Inspect the branch, working tree and index. Preserve unrelated user changes, including anything already staged.
 - Use Conventional Commits. Split meaningful completed changes into separate commits where practical. Run the relevant checks before each commit. Stage only reviewed files or hunks and inspect `git diff --cached` and `git diff --cached --check`. Never commit credentials, secrets, private research data or raw experiment outputs.
-- Commit and push each completed, verified implementation milestone to the private GitHub repository `Thejas663/specreplay`. Verify the destination and visibility before pushing and confirm the remote branch contains the commit afterward. Keep Git configuration repository-local and use the verified GitHub identity for `Thejas663`.
+- Commit and push each completed, verified implementation milestone to the public GitHub repository `Thejas663/specreplay`. Verify the destination and visibility before pushing and confirm the remote branch contains the commit afterward. Keep Git configuration repository-local and use the verified GitHub identity for `Thejas663`.
 - Never force push, rewrite history, delete branches or change repository visibility without explicit permission. If a push is blocked, preserve the local commit and report the blocker.
 - Include each commit hash and push status in every completed implementation response. If no commit was created, state why and report that nothing was pushed.
 

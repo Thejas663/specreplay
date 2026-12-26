@@ -2,7 +2,7 @@
 
 Build a developer tool that answers one question after a requirement changes. Which generated tests and specifications should a reviewer revisit, and why?
 
-**Prompt 06C is complete. Prompt 07 is next and has not started.** The [verification log](docs/PROGRESS.md) records the local release candidate sign-off and limitations. Keep the folder, package name and MCP server identifier stable.
+**Prompt 07A is complete. Prompt 07B is next.** The [verification log](docs/PROGRESS.md) records the release candidate sign-off, CLI checks and limitations. Keep the folder, package name and MCP server identifier stable.
 
 | Milestone | Ship when |
 | --- | --- |
@@ -14,6 +14,7 @@ Build a developer tool that answers one question after a requirement changes. Wh
 | 06A · Release audit and fixes | Complete through 06A.2. A fresh installation passed 92 tests, the stdio demo and the production build. |
 | 06B · Continuous integration | Complete. [SpecReplay CI](https://github.com/Thejas663/specreplay/actions/runs/51935773896) passed all 92 tests, the stdio demo and the production build on Ubuntu. |
 | 06C · Release candidate verification | Complete. The clean install, 92 tests, production browser workflows and both MCP connections passed. |
+| 07A · Local CLI | Complete. The CLI audits traces, compares requirements and prepares pending reviews for the browser. All 111 local tests passed. |
 
 The first usable product is 02–04. Keep raw study runs, model comparisons and scoring in the research workflow. The product can review exported inputs from either workflow.
 
@@ -23,7 +24,7 @@ Follow the [Git workflow in AGENTS.md](AGENTS.md#git-workflow) for every impleme
 
 1. Verify the project root and inspect existing changes. Preserve unrelated work, including staged changes. Never commit secrets, credentials, private research data or experiment outputs.
 2. Use Conventional Commits and separate meaningful completed changes where practical. Before each commit, run relevant checks, inspect the staged diff and check it for whitespace errors.
-3. Commit and push completed, verified milestones to the private `Thejas663/specreplay` repository. Confirm the branch on GitHub contains the expected commits. Include the commit hashes and push status in every implementation report, with any blocker if a step could not finish.
+3. Commit and push completed, verified milestones to the public `Thejas663/specreplay` repository. Confirm the branch on GitHub contains the expected commits. Include the commit hashes and push status in every implementation report, with any blocker if a step could not finish.
 
 Never force push, rewrite history, delete branches or change repository visibility without explicit permission. Deployment requires a separate request.
 
@@ -124,6 +125,10 @@ Local verification covered workflow validation, `npm run check` and `npm run dem
 ## Prompt 06C · Release candidate verification
 
 Verified the committed source at `a214c6a` from a clean Git archive. The browser workflow passed in Chromium, Firefox and WebKit, including byte-identical [Markdown export](examples/tournament-review.md), JSON resume and invalidation of an obsolete decision. Both registered editor tools matched the clean stdio results. See [architecture and data flow](docs/ARCHITECTURE.md) and the [sign-off record](docs/PROGRESS.md#06c--release-candidate-sign-off--2026-12-26).
+
+## Prompt 07A · Local CLI
+
+The [CLI](docs/CLI.md) uses the [shared analysis and review modules](docs/ARCHITECTURE.md). The opt-in policy reports affected pairs locally. It does not post to pull requests or enforce a merge rule. A clean installation passed 82 Node tests, 29 Chromium tests, the stdio demo and the production build. The GitHub repository is public and the npm package remains private.
 
 ## Recovery prompt
 
