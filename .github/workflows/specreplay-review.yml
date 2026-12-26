@@ -1,0 +1,79 @@
+name: SpecReplay Requirement Review
+
+"on":
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TRACE: traces/cricket.json
+    steps:
+      - name: Check out trusted base
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha || 'refs/heads/main' }}
+          persist-credentials: false
+
+      - name: Fetch proposed merge data and check the tracked path
+        id: revisions
+        shell: bash
+        env:
+          EVENT_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          # GitHub hosts the synthetic merge in the public base repo, including for forks.
+          git fetch --no-tags --no-recurse-submodules --depth=2 origin "$GITHUB_SHA"
+          git rev-parse --verify "$GITHUB_SHA^2" >/dev/null
+          base=$(git rev-parse --verify "$GITHUB_SHA^1")
+          if [[ -n "$EVENT_BASE" && "$EVENT_BASE" != "$base" ]]; then
+            echo "The merge parent differs from the event base. Request a fresh PR run." >&2
+            exit 1
+          fi
+          # With a sparse event payload, move from trusted main to the exact first parent.
+          git checkout --detach "$base"
+          printf 'base=%s\n' "$base" >> "$GITHUB_OUTPUT"
+
+          before=$(git ls-tree "$base" -- "$TRACE")
+          after=$(git ls-tree "$GITHUB_SHA" -- "$TRACE")
+          if [[ "$before" == "$after" && "$before" =~ ^100(644|755)[[:space:]]blob[[:space:]] ]]; then
+            printf '## SpecReplay · Review skipped\n\nThe tracked trace is unchanged.\n' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Node.js from the base revision
+        if: steps.revisions.outputs.changed == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install locked base dependencies
+        if: steps.revisions.outputs.changed == 'true'
+        run: npm ci --ignore-scripts
+
+      - name: Review committed requirements
+        if: steps.revisions.outputs.changed == 'true'
+        env:
+          BASE_SHA: ${{ steps.revisions.outputs.base }}
+        run: |
+          npm run --silent review:git -- \
+            --base "$BASE_SHA" --head "$GITHUB_SHA" --trace "$TRACE" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Explain review failure
+        if: failure()
+        run: |
+          printf '%s\n\n%s\n' '## SpecReplay · Review failed' \
+            'No valid result. Check the failing step, Git revisions and complete JSON traces at the tracked path.' >> "$GITHUB_STEP_SUMMARY"
