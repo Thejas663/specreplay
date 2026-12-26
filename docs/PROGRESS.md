@@ -90,8 +90,23 @@ C • Tournament exception added to the original policy
 - On Node 24.12.0, `npm run check` passed both TypeScript checks and all 52 tests. `npm run test:browser` passed all 14 Chromium tests with loopback access. `npm run demo` separately passed the original, 12-hour and tournament scenarios over stdio.
 - Updated only [BUILD_GUIDE.md](../BUILD_GUIDE.md) and this log. The project-local MCP configuration remains ignored by Git. No blockers.
 
+## 06A.1 · P1 audit fixes complete · 2026-12-26
+
+Reproduced all three findings from the read-only audit of `812c684` before fixing them. The regression cases are in `tests/workspace.test.ts` and `tests/browser/workspace.test.ts`. Updated the [local file guidance](../README.md#local-files-and-stale-decisions).
+
+- **Imports** (`1a547fd`). `File.text()` replaced different malformed bytes with identical characters. `web/input.ts` now decodes bytes with fatal UTF-8 validation before parsing all three file types. Tests distinguish read, encoding, syntax and schema errors, preserve open work on failure and accept a BOM, multilingual text, emoji and literal U+FFFD.
+- **Editing** (`1e3f7b2`). The textarea converted CRLF to LF outside the edit. `web/Dialogs.tsx` and `web/input.ts` now apply edits to the exact source using the caret and unchanged text. Tests cover repeated lines, mixed endings, insertions, deletions, unchanged submissions, stored length and JSON round trips. Appending text preserves an exact multiline quote. Editing the quote produces a mismatch.
+- **Saving** (`0a20849`). A download click used to clear the exit warning even when the browser denied the file. `web/App.tsx`, `web/ReviewControls.tsx`, `web/ActionMenu.tsx`, `web/controls.css` and `web/styles.css` now offer **I saved the file** for the requested revision. Tests cover denial, failure, dismissal, stale confirmations, later edits, Markdown, focus, reset and replacement. The reviewer must verify the file on disk. Browsers can suppress exit prompts.
+
+### Verification
+
+- Node 24.12.0 passed `npm run check` (both TypeScript checks and 58 tests) and `npm run test:browser` (22 Chromium tests). All 66 previous cases remain, with the save assertion corrected and 14 cases added.
+- `npm run demo` passed all three scenarios. Both live MCP results matched Prompt 05B, including the JSON fallbacks and required semantic review. The shared core, MCP contracts and version 1 file format are unchanged.
+- `npm run build` passed with the two existing Lucide directive warnings. Tested the loopback production build in Chromium, Firefox and WebKit at 1440 and 390 pixels, plus confirmation controls at 320 pixels. Imports, exact editing, downloads, resume and focus passed without console errors, unexpected network requests or horizontal overflow. Denied downloads retained protection in all three engines. Chromium also displayed the actual reload prompt.
+
 ## Remaining milestones
 
+- [ ] **Next · Prompt 06A.2**. P2 findings cover slow large diffs and issue lists, and the mobile search shortcut opening a second dialog. P3 findings cover the outdated README milestone and the two optional packages reported as extraneous (`@emnapi/wasi-threads` and `tslib`).
 - [ ] 06 · Validate the release from a clean copy and add CI.
 
 For each completed milestone record date, changed files, actual commands and results, blockers and the next prompt number.
