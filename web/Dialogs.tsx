@@ -1,9 +1,17 @@
-import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { FileJson, LoaderCircle, X } from "lucide-react";
 import { revise, type ReviewState } from "./decisions.ts";
 import { resumeReview } from "./reviewFile.ts";
 import { applyEdit, editText, importPair, readJson, textareaValue, type Edit } from "./input.ts";
 import type { Rule, Snapshots } from "./workspace.ts";
+
+// WebKit taps may leave focus elsewhere. Give showModal the correct return target.
+export function dialogTrigger(open: () => void) {
+  return (event: MouseEvent<HTMLButtonElement>) => {
+    event.currentTarget.focus({ preventScroll: true });
+    open();
+  };
+}
 
 interface DialogProps {
   title: string;
@@ -14,6 +22,7 @@ interface DialogProps {
 
 export function Dialog({ title, close, children, drawer }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   useLayoutEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
@@ -21,10 +30,10 @@ export function Dialog({ title, close, children, drawer }: DialogProps) {
     return () => dialog.close();
   }, []);
   return (
-    <dialog className={drawer ? "drawer" : "modal"} ref={ref} aria-labelledby="dialog-title"
+    <dialog className={drawer ? "drawer" : "modal"} ref={ref} aria-labelledby={titleId}
       onCancel={event => { event.preventDefault(); close(); }}>
       <header>
-        <h2 id="dialog-title">{title}</h2>
+        <h2 id={titleId}>{title}</h2>
         <button type="button" className="icon plain" aria-label="Close dialog" onClick={close}><X /></button>
       </header>
       {children}

@@ -4,7 +4,7 @@ import {
   FilePenLine, FileText, MessageSquarePlus, RotateCcw, UserRound,
 } from "lucide-react";
 import { ActionMenu } from "./ActionMenu.tsx";
-import { Dialog } from "./Dialogs.tsx";
+import { Dialog, dialogTrigger } from "./Dialogs.tsx";
 import { choices, noteLimit, pending, progress, type Decision, type ReviewState } from "./decisions.ts";
 import { markdownReport } from "./report.ts";
 import { exportName, saveReview } from "./reviewFile.ts";
@@ -117,7 +117,7 @@ export function DecisionControls({ actions, pair }: { actions: ReviewActions; pa
           {!showNote && <button className="link" onClick={() => setShowNote(true)}><MessageSquarePlus />Add note</button>}
           {showNote && !note && <button className="plain" onClick={() => setShowNote(false)}>Hide note</button>}
           {showClear && <button className="plain" aria-label={`Clear decision and note for ${pair}`}
-            onClick={() => setConfirm(true)}><RotateCcw />Clear</button>}
+            onClick={dialogTrigger(() => setConfirm(true))}><RotateCcw />Clear</button>}
         </div>
       </div>
       {showNote && <label className="review-note">

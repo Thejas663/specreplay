@@ -5,7 +5,7 @@ import {
 import previous from "../examples/cricket.json";
 import nextRequirements from "../examples/tournament-requirements.json";
 import { reviewInput } from "../src/review.ts";
-import { Dialog, Editor, ImportDialog } from "./Dialogs.tsx";
+import { Dialog, dialogTrigger, Editor, ImportDialog } from "./Dialogs.tsx";
 import { decide, revise, startReview, type Decision, type ReviewState } from "./decisions.ts";
 import { ExportMenu, ReviewProgress } from "./ReviewControls.tsx";
 import type { Edit } from "./input.ts";
@@ -59,9 +59,9 @@ export function App() {
   }, [notice]);
 
   useEffect(() => {
-    if (overlay) return;
     function shortcut(event: KeyboardEvent) {
       if (event.key !== "/" || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+      if (event.defaultPrevented || document.querySelector("dialog[open]")) return;
       if (event.target instanceof HTMLElement && (event.target.matches("input, textarea, select") || event.target.isContentEditable)) return;
       event.preventDefault();
       if (drawerButton.current?.offsetWidth) {
@@ -71,7 +71,7 @@ export function App() {
     }
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
-  }, [overlay]);
+  }, []);
 
   useEffect(() => {
     pane.current?.scrollTo(0, 0);
@@ -136,16 +136,16 @@ export function App() {
     <>
       <header className="topbar">
         <div className="brand"><img src={mark} alt="" />SpecReplay</div>
-        <button className="mobile-list" ref={drawerButton} onClick={() => setOverlay("drawer")}>
+        <button className="mobile-list" ref={drawerButton} onClick={dialogTrigger(() => setOverlay("drawer"))}>
           <PanelLeft />Requirements
         </button>
         <div className="dataset"><Folder /><span title={dataset}>{dataset}</span></div>
         <div className="toolbar">
           <button className="plain reset" aria-label="Reset example" title="Reset example"
-            onClick={() => protect || input !== example ? setOverlay("reset") : reset()}>
+            onClick={protect || input !== example ? dialogTrigger(() => setOverlay("reset")) : reset}>
             <RotateCcw /><span>Reset example</span>
           </button>
-          <button className="import" aria-label="Import JSON" title="Import JSON" onClick={() => setOverlay("import")}>
+          <button className="import" aria-label="Import JSON" title="Import JSON" onClick={dialogTrigger(() => setOverlay("import"))}>
             <Upload /><span>Import JSON</span>
           </button>
           <ExportMenu review={review} notify={setNotice} requested={requestSave} triggerRef={exportButton} />

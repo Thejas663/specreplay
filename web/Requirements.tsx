@@ -1,4 +1,5 @@
 import { Circle, CircleMinus, CirclePlus, Diamond, LockKeyhole, Plus, Search, X } from "lucide-react";
+import { dialogTrigger } from "./Dialogs.tsx";
 import type { Change, Rule } from "./workspace.ts";
 
 const changeIcons = { changed: Diamond, added: CirclePlus, removed: CircleMinus, unchanged: Circle };
@@ -27,7 +28,7 @@ export function Requirements({ query, search, changed, filter, rules, current, c
       <div className="list-controls">
         <div className="row">
           <h2>Requirements</h2>
-          <button className="icon" onClick={add} title="Add requirement" aria-label="Add requirement"><Plus /></button>
+          <button className="icon" onClick={dialogTrigger(add)} title="Add requirement" aria-label="Add requirement"><Plus /></button>
         </div>
         <div className="search">
           <Search />

@@ -236,6 +236,68 @@ test("keyboard search, focus return, Escape and draft protection", async t => {
   assert.doesNotMatch(await page.locator(".proposed").innerText(), /Unsaved/);
 });
 
+for (const width of [1440, 390]) {
+  test(`search stays outside Clear review and returns after Escape at ${width}px`, async t => {
+    const page = await open(t, width);
+    await clarify(page);
+    await note(page).press("End");
+    await page.keyboard.type("/review");
+    assert.equal(await note(page).inputValue(), refund + "/review");
+    const trigger = button(page, "Clear decision and note for R2/T2");
+    if (width < 600) await trigger.tap();
+    else await trigger.press("Enter");
+    const clear = page.getByRole("dialog", { name: "Clear review?" });
+    await clear.waitFor();
+    await page.keyboard.press("/");
+    assert.equal(await page.locator("dialog[open]").count(), 1);
+    assert.ok(await clear.isVisible());
+    assert.ok(await page.evaluate(() => {
+      const ids = Array.from(document.querySelectorAll("[id]"), el => el.id);
+      return ids.length === new Set(ids).size;
+    }));
+    await page.keyboard.press("Tab");
+    assert.ok(await clear.evaluate(el => el.contains(document.activeElement)));
+    await page.keyboard.press("Escape");
+    await clear.waitFor({ state: "hidden" });
+    assert.ok(await trigger.evaluate(el => el === document.activeElement));
+    assert.equal(await decision(page).inputValue(), "Needs clarification");
+    assert.equal(await note(page).inputValue(), refund + "/review");
+    assert.ok(await protectedOnExit(page));
+    await page.keyboard.press("/");
+    const search = page.getByRole("textbox", { name: "Search requirements" });
+    await search.waitFor();
+    assert.ok(await search.evaluate(el => el === document.activeElement));
+    await page.keyboard.type("/");
+    assert.equal(await search.inputValue(), "/");
+  });
+}
+
+test("import, reset and edit dialogs and the drawer restore focus after touch activation", async t => {
+  const page = await open(t, 390);
+  await clarify(page);
+  for (const name of ["Import JSON", "Reset example", "Edit", "Requirements"]) {
+    const trigger = button(page, name);
+    await trigger.tap();
+    const dialog = page.getByRole("dialog");
+    await dialog.waitFor();
+    if (name === "Edit") {
+      const area = page.getByLabel(/Proposed text/);
+      const original = await area.inputValue();
+      await area.press("/");
+      const edited = await area.inputValue();
+      assert.equal(edited.length, original.length + 1);
+      assert.equal(edited.replace("/", ""), original);
+      await area.press("Backspace");
+    }
+    await button(page, "Close dialog").focus();
+    await page.keyboard.press("/");
+    assert.equal(await page.locator("dialog[open]").count(), 1);
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    assert.ok(await trigger.evaluate(el => el === document.activeElement));
+  }
+});
+
 test("invalid imports preserve the comparison until an empty proposal is accepted", async t => {
   const page = await open(t);
   await button(page, "Import JSON").click();

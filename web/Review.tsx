@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { ActionMenu } from "./ActionMenu.tsx";
 import { pairKey } from "./decisions.ts";
+import { dialogTrigger } from "./Dialogs.tsx";
 import { DecisionBadge, DecisionControls, type ReviewActions } from "./ReviewControls.tsx";
 import { wordDiff, visibleSpaces } from "./diff.ts";
 import type { Edit } from "./input.ts";
@@ -15,11 +16,11 @@ type Action = (kind: Edit["kind"]) => void;
 
 function RuleActions({ rule, edit }: { rule: Rule; edit: Action }) {
   if (rule.change === "removed") {
-    return <button onClick={() => edit("restore")}><RotateCcw />Restore</button>;
+    return <button onClick={dialogTrigger(() => edit("restore"))}><RotateCcw />Restore</button>;
   }
   return (
     <div className="rule-actions">
-      <button onClick={() => edit("edit")}><Pencil />Edit</button>
+      <button onClick={dialogTrigger(() => edit("edit"))}><Pencil />Edit</button>
       <ActionMenu className="icon" label="More requirement actions" trigger={<Ellipsis />}>
         {rule.change === "changed" && <button onClick={() => edit("restore")}><RotateCcw />Restore original</button>}
         <button className="remove" onClick={() => edit("remove")}><Trash2 />Remove from proposal</button>
