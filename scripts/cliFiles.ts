@@ -35,6 +35,10 @@ export function readJson(path: string, flag: string) {
     fileError(flag, error);
   }
 
+  return { value: decodeJson(bytes, flag), stats };
+}
+
+export function decodeJson(bytes: Uint8Array, flag: string): unknown {
   let text: string;
   try {
     text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
@@ -42,8 +46,7 @@ export function readJson(path: string, flag: string) {
     throw new CliError(flag + ": invalid UTF-8. Save the original file as UTF-8");
   }
   try {
-    const value: unknown = JSON.parse(text);
-    return { value, stats };
+    return JSON.parse(text);
   } catch (error) {
     const offset = error instanceof Error ? error.message.match(/position \d+/)?.[0] : undefined;
     throw new CliError(flag + ": invalid JSON" + (offset ? " at " + offset : "") + ". Check brackets, commas and quotes");
