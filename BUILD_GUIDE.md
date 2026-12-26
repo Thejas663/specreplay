@@ -2,7 +2,7 @@
 
 Build a developer tool that answers one question after a requirement changes. Which generated tests and specifications should a reviewer revisit, and why?
 
-**Prompt 06A.2 is complete. Prompt 06B is next.** Open the existing `specreplay-mcp` folder in Antigravity. Paste one block into Codex at a time. The app and the editor integration use the same TypeScript logic. Keep the folder, package name and MCP server identifier stable.
+**Prompt 06B is complete. Prompt 06C is next.** Open the existing `specreplay-mcp` folder in Antigravity. Paste one block into Codex at a time. The app and the editor integration use the same TypeScript logic. Keep the folder, package name and MCP server identifier stable.
 
 | Milestone | Ship when |
 | --- | --- |
@@ -12,7 +12,8 @@ Build a developer tool that answers one question after a requirement changes. Wh
 | 04 · Decisions and export | Complete. Reviewers can record decisions, resume local JSON files and export a Markdown report. Stale decisions return to Pending. |
 | 05 · Editor connection | Complete. Both registered tools ran in Codex and matched the browser example. |
 | 06A · Release audit and fixes | Complete through 06A.2. A fresh installation passed 92 tests, the stdio demo and the production build. |
-| 06B · Remaining release checks | Pending. No CI workflow has been added. |
+| 06B · Continuous integration | Complete. [SpecReplay CI](https://github.com/Thejas663/specreplay/actions/runs/51935773896) passed all 92 tests, the stdio demo and the production build on Ubuntu. |
+| 06C · Remaining release checks | Pending. |
 
 The first usable product is 02–04. Keep raw study runs, model comparisons and scoring in the research workflow. The product can review exported inputs from either workflow.
 
@@ -106,13 +107,19 @@ Invoke the registered specreplay MCP tools. Send examples/cricket.json to audit_
 
 ## Prompt 06 · Original release plan
 
-The work was split after the independent audit. Prompt 06A.1 fixed import, editing and save protection. Prompt 06A.2 addressed performance, keyboard access, the optional dependency graph and documentation. See the [verification log](docs/PROGRESS.md) and [benchmarks](docs/PERFORMANCE.md). The following block records the original scope. Prompt 06B remains separate.
+The work was split after the independent audit. Prompt 06A.1 fixed import, editing and save protection. Prompt 06A.2 addressed performance, keyboard access, the optional dependency graph and documentation. See the [verification log](docs/PROGRESS.md) and [benchmarks](docs/PERFORMANCE.md). The following block records the original scope.
 
 ```text
 Review the actual repository as a release candidate. Verify the Git root matches the project before inspecting status. Check for accidental private data, tokens or local paths without printing sensitive content. Make a disposable clean copy of the intended source files outside the working tree. Install from the lockfile with Node 24, run the complete test suite, MCP demo and production web build. Confirm the tournament example works through the user interface and via MCP. Fix reproducible defects with focused regression tests.
 
 Add a minimal read-only GitHub Actions workflow for those checks. Reconcile README.md with actual behaviour and include the working example, screenshots only if captured, commands, known limitations and current status. Keep published study claims out of sample results. Update docs/PROGRESS.md. Report local checks separately from any remote CI results.
 ```
+
+## Prompt 06B · Continuous integration
+
+[SpecReplay CI](.github/workflows/ci.yml) runs on pushes to `main`, pull requests targeting `main` and manual dispatch. A new run supersedes an older run for the same branch or pull request. The single read-only Ubuntu job selects Node from `.nvmrc`, caches npm downloads by lockfile and installs with `npm ci --ignore-scripts`.
+
+Local verification covered workflow validation, `npm run check` and `npm run demo`. The [first GitHub Actions run](https://github.com/Thejas663/specreplay/actions/runs/51935773896) also built the production workspace, installed Chromium with Linux dependencies and passed the browser suite. See [the progress log](docs/PROGRESS.md) for the verified counts.
 
 ## Recovery prompt
 

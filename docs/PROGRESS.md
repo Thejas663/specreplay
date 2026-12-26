@@ -122,8 +122,16 @@ Started at `1e37dd5` with 80 passing tests. Added a synthetic [benchmark harness
 - `npm run build` produced identical static files in both copies, with the two existing Lucide directive warnings. `node scripts/benchmark.ts` ran before and after the browser changes with three warm-ups and 25 measured runs per case.
 - Verified the loopback production build in Chromium 151.0.7922.34, Firefox 153.0 and WebKit 26.5 at 1440 × 900, 768 × 1024, 390 × 844 and 320 × 680. Checked the tournament example, decisions, save protection, modal isolation, Escape and focus, complete replacement text, first and last issue pages, unknown references, View rule and complete JSON and Markdown downloads. No horizontal overflow, console errors, browser warnings or unexpected requests were observed in the final runs.
 
+## 06B · Continuous integration complete · 2026-12-26
+
+- Added [SpecReplay CI](../.github/workflows/ci.yml) in `728ad0c`. Pushes to `main`, pull requests targeting `main` and manual dispatch use one `ubuntu-latest` job with a 15-minute timeout. Superseded runs on the same ref are cancelled. The workflow grants read-only contents access and disables persisted checkout credentials.
+- Verified the signed release commits and declared inputs for checkout v7.0.1 and setup-node v7.2.0. Both actions use full commit SHAs. Node follows `.nvmrc`. Only npm downloads are cached using `package-lock.json`. The application, dependencies and test assertions are unchanged.
+- **Local macOS**. Validated the YAML, action inputs, triggers, job settings and command syntax. On Node 24.12.0, `npm run check` passed both TypeScript checks and all 64 unit and integration tests. `npm run demo` exercised `audit_trace` and `review_changes` over stdio. The existing installation was preserved.
+- **Remote Linux**. GitHub discovered the workflow and [push run 51935773896](https://github.com/Thejas663/specreplay/actions/runs/51935773896) passed on `main` at `728ad0c` with Node 24.24.0 and npm 11.21.3. All nine steps passed, including `npm ci --ignore-scripts`, both TypeScript checks, the MCP demo, production build and Chromium installation with Linux dependencies. All 64 unit and integration tests and 28 browser tests passed, with zero failures or skips.
+- Updated [BUILD_GUIDE.md](../BUILD_GUIDE.md) and this log. No blockers observed.
+
 ## Remaining milestones
 
-- [ ] **Next · Prompt 06B**. Remaining release checks and CI are pending. No known blocker to starting that milestone.
+- [ ] **Next · Prompt 06C**. Remaining release checks are pending.
 
 For each completed milestone record date, changed files, actual commands and results, blockers and the next prompt number.
