@@ -1,12 +1,14 @@
 # SpecReplay
 
-SpecReplay shows which specifications and tests to revisit when a requirement changes. The browser workspace and two read-only MCP tools use the same TypeScript engines. `audit_trace` checks citations against one snapshot. `review_changes` compares full requirement text by ID, even when a quote still matches.
+SpecReplay is a local review tool that shows which specifications and tests to revisit when a requirement changes. It follows explicit citations, compares the complete text of each rule and keeps previous citation problems separate from new review work.
 
-The cricket example includes a cancellation test that cites the policy verbatim and assumes a full refund. The audit checks the quotation. A reviewer decides whether the policy supports the refund.
+A test can quote a rule exactly and still need review. In the cricket example, a new tournament exception leaves the quoted cancellation rule intact. SpecReplay flags the linked test. A reviewer decides whether its full-refund expectation still holds.
+
+Use the React workspace to record decisions or call the read-only MCP tools `audit_trace` and `review_changes` from an editor. Both use the same [TypeScript core](docs/ARCHITECTURE.md).
 
 ## Run the browser workspace
 
-Use Node.js 24 with npm in the folder containing `package.json`.
+Use Node.js 24 with npm in the folder containing `package.json`. The repository's `.nvmrc` selects Node 24.
 
 ```sh
 node --version
@@ -14,7 +16,7 @@ npm ci --ignore-scripts
 npm run dev
 ```
 
-Open [the local workspace](http://127.0.0.1:5173/) or the loopback URL printed by Vite if that port is occupied. The workspace runs entirely in the browser without an MCP process. Save a review file before leaving the tab. Reloading opens a fresh example.
+Open [the local workspace](http://127.0.0.1:5173/) or the loopback URL printed by Vite if that port is occupied. The browser processes your files locally without an MCP process or an upload. Save a review file before leaving the tab. Reloading opens a fresh example.
 
 ![A reviewer asks about T2's refund while its quotation still matches](docs/screenshots/review_desktop.png)
 
@@ -64,7 +66,7 @@ For unsaved changes, **I saved the file** clears the exit warning only for the e
 
 There is no autosave, cloud sync or review history. Reset, clearing a review and replacing unsaved work require confirmation. Browsers may skip exit warnings, especially on mobile.
 
-## Verify the workspace and MCP tools
+## Tests and continuous integration
 
 ```sh
 npm run check
@@ -72,14 +74,16 @@ npm run demo
 npm run build
 ```
 
-`check` runs separate Node and browser TypeScript checks, the workspace regression tests and the original core and stdio tests. `build` writes the static browser app to `dist/`. The separate browser suite starts its own loopback server. Install Playwright's Chromium once if it is missing.
+`check` runs both TypeScript checks and the unit and integration tests. `demo` exercises both tools over stdio. `build` writes the static workspace to `dist/`. The separate browser suite starts its own loopback server. Install Playwright's Chromium once if it is missing.
 
 ```sh
 npx playwright install chromium
 npm run test:browser
 ```
 
-On Node 24.12.0, a clean install passed both TypeScript checks, 64 unit and integration tests, 28 Chromium tests, the stdio demo and the production build. The build emits two Lucide directive warnings. The production workspace was also verified in Firefox and WebKit at widths from 320 to 1440 pixels. See the [verification log](docs/PROGRESS.md) and [performance measurements](docs/PERFORMANCE.md).
+[SpecReplay CI](.github/workflows/ci.yml) runs these checks on Ubuntu for pushes and pull requests to `main`, with manual runs also available. [View GitHub Actions runs](https://github.com/Thejas663/specreplay/actions/workflows/ci.yml) with repository access.
+
+Clean macOS and Ubuntu runs passed all 92 tests (64 unit and integration, 28 Chromium), the demo and the production build. The build emits two Lucide directive warnings. Separate production checks covered Chromium, Firefox and WebKit at widths from 320 to 1440 pixels. See the [verification log](docs/PROGRESS.md) and [performance measurements](docs/PERFORMANCE.md).
 
 ### MCP demo
 
@@ -93,13 +97,13 @@ The demo starts a separate server process and discovers both tools over standard
 | T4 cites a missing R9 | Unknown requirement | Unknown requirement |
 | Rules missing exact test evidence | R3 | R2, R3 |
 
-T2 adds a refund in both runs. A human reader spots that unsupported claim. The tool sees only the link and quotation. At 12 hours' notice the policy is more permissive, so a cancellation 24 hours ahead would still be allowed. The old test misses the new boundary. This distinction is the heart of the demo.
+Neither policy promises a refund. A cancellation 24 hours ahead would still be allowed under the 12-hour rule, but the old test misses the new boundary.
 
 In the tournament comparison, R2 keeps the 24-hour rule and adds “Tournament bookings are exempt.” **Only T2 needs review.** Its quote remains exact, but a reviewer needs to check which bookings the test covers. S1 and T1 still cite unchanged R1. T3's quote mismatch and T4's reference to missing R9 appear separately as existing issues.
 
-## Connect to Codex inside Antigravity
+## Connect an MCP client
 
-Run `npm run config` from the folder you intend to keep. It prints two configuration snippets using the local Node executable and the absolute server path. Reprint them if you move the folder or change Node installations.
+Run `npm run config` from the folder you intend to keep. It prints two configuration snippets using the local Node executable and the absolute server path. Keep the chosen configuration local and regenerate it if you move the folder or change Node installations.
 
 1. When chatting in the **Codex extension**, use the first snippet, a TOML table for `.codex/config.toml` in this trusted project. Merge into the existing file if present. Keep existing settings. A project-level config loads only for trusted projects. Restart the extension and open a new conversation.
 2. When chatting in **Antigravity's native agent**, use the second snippet. Merge the `specreplay` entry into `mcpServers` in `.agents/mcp_config.json` for this project. You can inspect custom servers via the agent panel's MCP Servers menu. Refresh servers or reopen the workspace.
@@ -112,11 +116,9 @@ One connection is enough. The editor launches the server. `npm start` runs the s
 
 Look for a tool call in the agent's activity and compare its output to the original-rule column above. A working terminal demo verifies the server and its SDK client. Your editor connection requires this separate check.
 
-## What runs where
+## MCP tool contracts
 
-`src/audit.ts` and `src/review.ts` contain the shared Zod schemas and deterministic TypeScript functions. The React app under `web/` imports both directly. `web/workspace.ts` groups the results by requirement and artifact, while `web/diff.ts` only controls the visual diff. The browser bundle includes its own Inter fonts and icons. The independent TypeScript modules `web/decisions.ts`, `web/reviewFile.ts` and `web/report.ts` handle review state, versioned files and Markdown generation.
-
-`src/server.ts` exposes the same core over stdio. `scripts/demo.ts` and `tests/server.test.ts` use real SDK clients with a separate server process. Both tools accept data directly, take no file paths, make no network calls and return structured results with the same JSON as a text fallback.
+The [local server](src/server.ts) accepts data directly over stdio. Neither tool accepts file paths, makes network calls or stores a session. Both return structured results with the same JSON as a text fallback. Your editor or MCP client controls what it sends to the server and how it handles results.
 
 ### Contract of audit_trace
 
@@ -127,7 +129,7 @@ Use [the cricket example](examples/cricket.json) as an input template. Each requ
 - `requirementsWithoutTestEvidence` and `requirementsWithoutSpecEvidence` list rules with no exact quote for that kind. One matching link suffices even if another fails.
 - `semanticReview` always says `required`. Even a coincidental one-word match can pass. A human must check whether the cited evidence supports the behaviour. Text formatting changes can also invalidate a quote.
 
-The input accepts 1–100 requirements, up to 200 artifacts and up to 10 citations per artifact. Text and quotes are bounded at 4,000 characters each. Input order determines audit report order. SpecReplay stores no history.
+The input accepts 1–100 requirements, up to 200 artifacts and up to 10 citations per artifact. IDs start with an ASCII letter or digit and allow up to 64 letters, digits, dots, underscores or hyphens in total. Each nonblank text or quote is limited to 4,000 UTF-16 code units. Input order determines audit report order.
 
 ### Contract of review_changes
 
@@ -152,6 +154,6 @@ The comparison follows explicit citations only. Uncited dependencies require ind
 
 ## Project references
 
-Both registered tools have been verified in Codex against the browser example. See the [build guide](BUILD_GUIDE.md) and [verification log](docs/PROGRESS.md) for development details. All examples are synthetic. See the [study protocol](docs/RESEARCH.md) before collecting data.
+Both registered tools have been verified in Codex against the browser example. See [architecture and data flow](docs/ARCHITECTURE.md) and the [build guide](BUILD_GUIDE.md) for development details. All examples are synthetic. The [study protocol](docs/RESEARCH.md) covers research separately.
 
 Official references: [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) · [Codex MCP](https://developers.openai.com/codex/mcp/) · [Antigravity MCP](https://antigravity.google/docs/mcp/) · [Codex project instructions](https://developers.openai.com/codex/guides/agents-md/).
