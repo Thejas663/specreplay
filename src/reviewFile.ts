@@ -1,10 +1,12 @@
 import * as z from "zod/v4";
-import { reviewInput } from "../src/review.ts";
+import { reviewInput } from "./review.ts";
 import { reconcile, recordSchema, startReview, type ReviewState } from "./decisions.ts";
+
+export const reviewName = z.string().max(512).regex(/\S/);
 
 const reviewFile = z.strictObject({
   version: z.literal(1),
-  name: z.string().max(512).regex(/\S/),
+  name: reviewName,
   input: reviewInput,
   decisions: z.array(recordSchema).max(2000),
 });

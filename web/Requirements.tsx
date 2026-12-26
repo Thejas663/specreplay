@@ -1,6 +1,6 @@
 import { Circle, CircleMinus, CirclePlus, Diamond, LockKeyhole, Plus, Search, X } from "lucide-react";
 import { dialogTrigger } from "./Dialogs.tsx";
-import type { Change, Rule } from "./workspace.ts";
+import type { Change, Rule } from "../src/comparison.ts";
 
 const changeIcons = { changed: Diamond, added: CirclePlus, removed: CircleMinus, unchanged: Circle };
 

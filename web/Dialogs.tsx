@@ -1,9 +1,9 @@
 import { useId, useLayoutEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { FileJson, LoaderCircle, X } from "lucide-react";
-import { revise, type ReviewState } from "./decisions.ts";
-import { resumeReview } from "./reviewFile.ts";
+import { revise, type ReviewState } from "../src/decisions.ts";
+import { resumeReview } from "../src/reviewFile.ts";
 import { applyEdit, editText, importPair, readJson, textareaValue, type Edit } from "./input.ts";
-import type { Rule, Snapshots } from "./workspace.ts";
+import type { Rule, Snapshots } from "../src/comparison.ts";
 
 // WebKit taps may leave focus elsewhere. Give showModal the correct return target.
 export function dialogTrigger(open: () => void) {

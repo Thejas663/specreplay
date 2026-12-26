@@ -3,14 +3,15 @@ import {
   ArrowRight, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Ellipsis, FilePenLine, FileText,
   FlaskConical, History, Info, Link2, ListFilter, Pencil, Quote, RotateCcw, Trash2,
 } from "lucide-react";
+import type { Comparison, LinkedArtifact, Rule } from "../src/comparison.ts";
+import { pairKey } from "../src/decisions.ts";
 import { ActionMenu } from "./ActionMenu.tsx";
-import { pairKey } from "./decisions.ts";
 import { dialogTrigger } from "./Dialogs.tsx";
 import { DecisionBadge, DecisionControls, type ReviewActions } from "./ReviewControls.tsx";
 import { wordDiff, visibleSpaces } from "./diff.ts";
 import type { Edit } from "./input.ts";
 import { Status } from "./Requirements.tsx";
-import { issuePages, quoteLabel, type Comparison, type LinkedArtifact, type Rule } from "./workspace.ts";
+import { issuePages, quoteLabel } from "./workspace.ts";
 
 type Action = (kind: Edit["kind"]) => void;
 

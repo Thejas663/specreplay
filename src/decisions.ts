@@ -1,6 +1,6 @@
 import * as z from "zod/v4";
-import { auditInput, requirementList } from "../src/audit.ts";
-import { compare, type Comparison, type Snapshots } from "./workspace.ts";
+import { auditInput, requirementList } from "./audit.ts";
+import { compare, type Comparison, type Snapshots } from "./comparison.ts";
 
 export const choices = ["Pending", "Still valid", "Update needed", "Needs clarification"] as const;
 export const noteLimit = 2000;

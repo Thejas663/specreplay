@@ -3,7 +3,8 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { visibleSpaces, wordDiff } from "../web/diff.ts";
 import { applyEdit, editText, importPair, readJson } from "../web/input.ts";
-import { compare, filterRules, issuePages, quoteLabel, selectRule, type Snapshots } from "../web/workspace.ts";
+import { compare, type Snapshots } from "../src/comparison.ts";
+import { filterRules, issuePages, quoteLabel, selectRule } from "../web/workspace.ts";
 
 const file = (data: unknown) => new File([JSON.stringify(data)], "data.json");
 const original = await readFile(new URL("../examples/cricket.json", import.meta.url), "utf8");

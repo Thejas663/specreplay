@@ -4,14 +4,15 @@ import {
 } from "lucide-react";
 import previous from "../examples/cricket.json";
 import nextRequirements from "../examples/tournament-requirements.json";
+import type { Snapshots } from "../src/comparison.ts";
+import { decide, revise, startReview, type Decision, type ReviewState } from "../src/decisions.ts";
 import { reviewInput } from "../src/review.ts";
 import { Dialog, dialogTrigger, Editor, ImportDialog } from "./Dialogs.tsx";
-import { decide, revise, startReview, type Decision, type ReviewState } from "./decisions.ts";
 import { ExportMenu, ReviewProgress } from "./ReviewControls.tsx";
 import type { Edit } from "./input.ts";
 import { Requirements } from "./Requirements.tsx";
 import { Issues, Review } from "./Review.tsx";
-import { filterRules, selectRule, type Snapshots } from "./workspace.ts";
+import { filterRules, selectRule } from "./workspace.ts";
 import mark from "./mark.svg";
 
 const example = reviewInput.parse({ previous, nextRequirements });

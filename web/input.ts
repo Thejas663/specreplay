@@ -1,7 +1,7 @@
 import type { ZodError } from "zod/v4";
 import { requirementList } from "../src/audit.ts";
 import { reviewInput } from "../src/review.ts";
-import type { Snapshots } from "./workspace.ts";
+import type { Snapshots } from "../src/comparison.ts";
 
 function validationMessage(error: ZodError, collection = "") {
   return error.issues.slice(0, 3).map(issue => {

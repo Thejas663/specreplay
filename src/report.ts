@@ -1,5 +1,5 @@
 import { pairKey, pending, progress, type ReviewState } from "./decisions.ts";
-import type { Citation } from "./workspace.ts";
+import type { Citation } from "./comparison.ts";
 
 const evidence = {
   exact_quote: "Exact quote",

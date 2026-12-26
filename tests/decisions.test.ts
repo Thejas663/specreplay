@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { decide, noteLimit, pairKey, pending, progress, revise, startReview } from "../web/decisions.ts";
+import { decide, noteLimit, pairKey, pending, progress, revise, startReview } from "../src/decisions.ts";
 import { applyEdit } from "../web/input.ts";
-import type { Snapshots } from "../web/workspace.ts";
+import type { Snapshots } from "../src/comparison.ts";
 
 const input: Snapshots = {
   previous: {

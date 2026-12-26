@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { reviewInput } from "../src/review.ts";
-import { decide, progress, startReview } from "../web/decisions.ts";
-import { markdownReport } from "../web/report.ts";
-import { exportName, resumeReview, saveReview } from "../web/reviewFile.ts";
+import { decide, progress, startReview } from "../src/decisions.ts";
+import { markdownReport } from "../src/report.ts";
+import { exportName, resumeReview, saveReview } from "../src/reviewFile.ts";
 
 async function fixture(file: string) {
   return JSON.parse(await readFile(new URL("../examples/" + file, import.meta.url), "utf8"));

@@ -5,9 +5,9 @@ import {
 } from "lucide-react";
 import { ActionMenu } from "./ActionMenu.tsx";
 import { Dialog, dialogTrigger } from "./Dialogs.tsx";
-import { choices, noteLimit, pending, progress, type Decision, type ReviewState } from "./decisions.ts";
-import { markdownReport } from "./report.ts";
-import { exportName, saveReview } from "./reviewFile.ts";
+import { choices, noteLimit, pending, progress, type Decision, type ReviewState } from "../src/decisions.ts";
+import { markdownReport } from "../src/report.ts";
+import { exportName, saveReview } from "../src/reviewFile.ts";
 
 interface ExportProps {
   review: ReviewState;
