@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { visibleSpaces, wordDiff } from "../web/diff.ts";
-import { applyEdit, importPair, readJson } from "../web/input.ts";
+import { applyEdit, editText, importPair, readJson } from "../web/input.ts";
 import { compare, filterRules, quoteLabel, selectRule, type Snapshots } from "../web/workspace.ts";
 
 const file = (data: unknown) => new File([JSON.stringify(data)], "data.json");
@@ -130,6 +130,32 @@ test("local edits reject invalid IDs, duplicates, deleted IDs and blank text", (
   assert.throws(() => applyEdit(example, { kind: "edit", id: "R2", text: " " }), /nonblank/);
   const removed = applyEdit(example, { kind: "remove", id: "R2" });
   assert.throws(() => applyEdit(removed, { kind: "add", id: "R2", text: "New" }), /Restore/);
+});
+
+test("an edit on another line preserves mixed endings and exact multiline evidence", () => {
+  const quote = "First.\r\nSecond.";
+  const initial = quote + "\nThird.\r\nLast.";
+  const edited = editText(initial, "First.\nSecond.\nUpdated.\nLast.", 23);
+  assert.equal(edited, quote + "\nUpdated.\r\nLast.");
+  assert.equal(editText(initial, "First.\nSecond.\nThird.\nLast.", 0), initial);
+  assert.equal(editText("One\nTwo", "One\nTwo more", 12), "One\nTwo more");
+});
+
+test("inserted breaks follow the first existing ending or default to LF", () => {
+  assert.equal(editText("One", "One\nTwo", 7), "One\nTwo");
+  const mixed = "One\r\nTwo\nThree";
+  const added = editText(mixed, "One\nTwo\nNew\nThree", 12);
+  assert.equal(added, "One\r\nTwo\nNew\r\nThree");
+  assert.equal(editText(added, "One\nTwo\nThree", 8), mixed);
+  assert.equal(editText(mixed, "One\nThree", 4), "One\r\nThree");
+});
+
+test("the caret distinguishes edits to repeated identical lines with different endings", () => {
+  const source = "Same\r\nSame\nEnd";
+  assert.equal(editText(source, "Same\nEnd", 0), "Same\nEnd");
+  assert.equal(editText(source, "Same\nEnd", 5), "Same\r\nEnd");
+  assert.equal(editText(source, "Same\nSame\nSame\nEnd", 10), "Same\r\nSame\r\nSame\nEnd");
+  assert.equal(editText(source, "Same\nSame\nSame\nEnd", 15), "Same\r\nSame\nSame\r\nEnd");
 });
 
 test("the visual diff marks only the exception and handles punctuation and repeated words", () => {

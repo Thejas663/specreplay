@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } fro
 import { FileJson, LoaderCircle, X } from "lucide-react";
 import { revise, type ReviewState } from "./decisions.ts";
 import { resumeReview } from "./reviewFile.ts";
-import { applyEdit, importPair, readJson, type Edit } from "./input.ts";
+import { applyEdit, editText, importPair, readJson, textareaValue, type Edit } from "./input.ts";
 import type { Rule, Snapshots } from "./workspace.ts";
 
 interface DialogProps {
@@ -85,8 +85,12 @@ export function Editor({ input, rule, mode, close, apply, onDirty, hasDecisions 
             }} />
           </label> : <code>{id}</code>}
           {editing ? <label>Proposed text
-            <textarea data-initial={!adding || undefined} rows={5} value={text} onChange={e => {
-              setText(e.target.value); onDirty((adding && !!id) || e.target.value !== initialText); setError("");
+            <textarea data-initial={!adding || undefined} rows={5} value={textareaValue(text)} onChange={e => {
+              const { value, selectionStart } = e.currentTarget;
+              const updated = value === textareaValue(initialText) ? initialText : editText(text, value, selectionStart);
+              setText(updated);
+              onDirty((adding && !!id) || updated !== initialText);
+              setError("");
             }} />
             <span className="limit">{text.length.toLocaleString("en-US")} / 4,000</span>
           </label> : <>

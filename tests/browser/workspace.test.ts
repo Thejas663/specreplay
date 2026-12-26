@@ -334,6 +334,76 @@ test("download a complete tournament review, resume from disk and invalidate onl
   assert.equal(await decision(page, "R1/T1").inputValue(), "Update needed");
 });
 
+async function multilineReview(page: Page, proposal: string) {
+  const quote = "Allow cancellation.\r\nGive notice.";
+  const previous = {
+    requirements: [{ id: "R2", text: quote }],
+    artifacts: [{ id: "T2", kind: "test", text: "Cancel.", evidence: [{ requirementId: "R2", quote }] }],
+  };
+  await button(page, "Import JSON").click();
+  const inputs = page.locator("dialog input");
+  const upload = (data: unknown) => ({
+    name: "Cricket net bookings.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(data)),
+  });
+  await inputs.first().setInputFiles(upload(previous));
+  await inputs.last().setInputFiles(upload([{ id: "R2", text: proposal }]));
+  await page.locator("dialog button[type=submit]").click();
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+}
+
+test("unchanged and appended multiline proposals preserve cited CRLF text through JSON resume", async t => {
+  const page = await open(t);
+  const original = "Allow cancellation.\r\nGive notice.\nExtra.";
+  await multilineReview(page, original);
+  await clarify(page);
+  await button(page, "Edit").click();
+  await apply(page);
+  assert.equal(await note(page).inputValue(), refund);
+  assert.equal(JSON.parse((await download(page, true)).text).input.nextRequirements[0].text, original);
+  await button(page, "Edit").click();
+  const area = page.getByLabel(/Proposed text/);
+  await area.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(el.value.length, el.value.length));
+  await page.keyboard.type(" More.");
+  await button(page, "Apply and clear review").click();
+  assert.equal(await decision(page).inputValue(), "Pending");
+  assert.equal(await page.locator(".evidence-top span").last().innerText(), "Quote still matches");
+  const saved = await download(page, true);
+  assert.equal(JSON.parse(saved.text).input.nextRequirements[0].text, original + " More.");
+  const reopened = await open(t);
+  await resume(reopened, saved.path);
+  await reopened.getByRole("dialog").waitFor({ state: "hidden" });
+  assert.equal((await download(reopened, true)).text, saved.text);
+  await button(reopened, "Edit").click();
+  const resumedArea = reopened.getByLabel(/Proposed text/);
+  await resumedArea.fill((await resumedArea.inputValue()).replace("Give", "Require"));
+  await apply(reopened);
+  assert.equal(await reopened.locator(".mismatch").innerText(), "Quote mismatch");
+});
+
+test("removing the first repeated line keeps the second line's original separator", async t => {
+  const page = await open(t, 390);
+  await multilineReview(page, "Same\r\nSame\nEnd");
+  await button(page, "Edit").click();
+  const area = page.getByLabel(/Proposed text/);
+  await area.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(0, 5));
+  await area.press("Backspace");
+  await apply(page);
+  const saved = await download(page, true);
+  assert.equal(JSON.parse(saved.text).input.nextRequirements[0].text, "Same\nEnd");
+});
+
+test("the proposal counter and validation count both characters in each stored CRLF", async t => {
+  const page = await open(t);
+  await multilineReview(page, "a\r\n" + "b".repeat(3997));
+  await button(page, "Edit").click();
+  const area = page.getByLabel(/Proposed text/);
+  await area.fill((await area.inputValue()) + "c");
+  assert.equal(await page.locator(".limit").innerText(), "4,001 / 4,000");
+  await button(page, "Apply").click();
+  assert.match(await page.getByRole("alert").innerText(), /4000/);
+  assert.ok(await area.isVisible());
+});
+
 test("editing, navigation, filtering, collapse and confirmed clearing preserve independent evidence", async t => {
   const page = await open(t);
   await clarify(page);

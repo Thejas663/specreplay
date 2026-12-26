@@ -50,6 +50,36 @@ export type Edit =
   | { kind: "add" | "edit"; id: string; text: string }
   | { kind: "remove" | "restore"; id: string };
 
+export function textareaValue(text: string) {
+  return text.replace(/\r\n?/g, "\n");
+}
+
+// A textarea exposes LF offsets. Splice each edit into the exact source so untouched
+// separators survive, even when several consecutive lines have identical content.
+export function editText(source: string, value: string, caret: number): string {
+  const before = textareaValue(source);
+  if (value === before) return source;
+  const inserted = Math.max(0, value.length - before.length);
+  const prefixLimit = Math.max(0, caret - inserted);
+  let start = 0;
+  while (start < prefixLimit && before[start] === value[start]) start++;
+  let end = before.length, nextEnd = value.length;
+  while (end > start && nextEnd > start && before[end - 1] === value[nextEnd - 1]) {
+    end--;
+    nextEnd--;
+  }
+
+  // Each CRLF occupies one extra position in the stored string.
+  let rawStart = start, rawEnd = end;
+  for (const match of source.matchAll(/\r\n/g)) {
+    if (match.index < rawStart) rawStart++;
+    if (match.index < rawEnd) rawEnd++;
+    else break;
+  }
+  const ending = source.match(/\r\n?|\n/)?.[0] ?? "\n";
+  return source.slice(0, rawStart) + value.slice(start, nextEnd).replaceAll("\n", ending) + source.slice(rawEnd);
+}
+
 export function applyEdit(input: Snapshots, edit: Edit): Snapshots {
   const { previous, nextRequirements } = input;
   const original = previous.requirements.find(r => r.id === edit.id);
