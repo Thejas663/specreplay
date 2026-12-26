@@ -396,6 +396,33 @@ test("malformed, incompatible and inconsistent reviews and cancelled replacement
   assert.ok(!await protectedOnExit(page));
 });
 
+test("invalid UTF-8 in any import field leaves the live review and exit warning intact", async t => {
+  const page = await open(t);
+  await clarify(page);
+  const requirements = [{ id: "R", text: "Café" }];
+  const previous = { requirements, artifacts: [] };
+  const saved = { version: 1, name: "Café", input: { previous, nextRequirements: [] }, decisions: [] };
+  const upload = (data: unknown, bad: boolean) => ({
+    name: "review.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(data), bad ? "latin1" : "utf8"),
+  });
+  for (const field of ["Previous trace", "Proposed requirements", "Saved review"]) {
+    await button(page, "Import JSON").click();
+    if (field === "Saved review") {
+      await button(page, "Saved review").click();
+      await page.locator("dialog input").setInputFiles(upload(saved, true));
+    } else {
+      await page.locator("dialog input[name=previous]").setInputFiles(upload(previous, field === "Previous trace"));
+      await page.locator("dialog input[name=next]").setInputFiles(upload(requirements, field === "Proposed requirements"));
+    }
+    await page.locator("dialog button[type=submit]").click();
+    assert.match(await page.getByRole("alert").innerText(), new RegExp(field + ".*invalid UTF-8.*review.json.*UTF-8"));
+    await button(page, "Cancel").click();
+    assert.equal(await decision(page).inputValue(), "Needs clarification");
+    assert.equal(await note(page).inputValue(), refund);
+    assert.ok(await protectedOnExit(page));
+  }
+});
+
 test("a new pair of files invalidates the changed artifact and retains matching decisions", async t => {
   const page = await open(t);
   await clarify(page);

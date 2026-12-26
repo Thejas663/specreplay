@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { visibleSpaces, wordDiff } from "../web/diff.ts";
-import { applyEdit, importPair } from "../web/input.ts";
+import { applyEdit, importPair, readJson } from "../web/input.ts";
 import { compare, filterRules, quoteLabel, selectRule, type Snapshots } from "../web/workspace.ts";
 
 const file = (data: unknown) => new File([JSON.stringify(data)], "data.json");
@@ -93,6 +93,35 @@ test("an invalid pair rejects with the failing file or field before state can be
   await assert.rejects(importPair(new File(["{"], "bad.json"), file([])), /Previous trace.*invalid JSON/);
   await assert.rejects(importPair(trace, new File(["not-json"], "bad.json")), /Proposed requirements.*invalid JSON/);
   await assert.rejects(importPair(file({ requirements: [] }), file([])), /previous.requirements/);
+});
+
+test("different malformed bytes cannot collapse to the same requirement text", async () => {
+  const bad = (byte: number) => new File(['[{"id":"R","text":"Caf', Uint8Array.of(byte), '"}]'], "bad.json");
+  const first = bad(0xe9);
+  const second = bad(0xe8);
+  assert.equal(await first.text(), await second.text());
+  for (const proposal of [first, second, bad(0x80)]) {
+    await assert.rejects(importPair(trace, proposal), /Proposed requirements.*invalid UTF-8.*bad.json/);
+  }
+});
+
+test("valid UTF-8 with a BOM, emoji and a literal replacement character preserves evidence", async () => {
+  const text = "Résumé · ಕನ್ನಡ · 日本語 🏏 � e\u0301";
+  const previous = {
+    requirements: [{ id: "R", text }],
+    artifacts: [{ id: "T", kind: "test", text, evidence: [{ requirementId: "R", quote: text }] }],
+  };
+  const bom = (data: unknown) => new File(["\uFEFF", JSON.stringify(data)], "unicode.json");
+  const input = await importPair(bom(previous), bom(previous.requirements));
+  assert.deepEqual(input, { previous, nextRequirements: previous.requirements });
+  assert.equal(compare(input).rules[0]?.links[0]?.citations[0]?.previousStatus, "exact_quote");
+});
+
+test("an unreadable file reports a read failure separately from decoding and syntax errors", async () => {
+  const unreadable = file({});
+  Object.defineProperty(unreadable, "arrayBuffer", { value: async () => { throw new Error("Read failed"); } });
+  await assert.rejects(readJson(unreadable, "Saved review"), /Saved review.*unable to read data.json/);
+  await assert.rejects(readJson(new File(["{"], "bad.json"), "Saved review"), /Saved review.*invalid JSON/);
 });
 
 test("local edits reject invalid IDs, duplicates, deleted IDs and blank text", () => {

@@ -16,11 +16,18 @@ function validationMessage(error: ZodError, collection = "") {
 }
 
 export async function readJson(file: File, field: string): Promise<unknown> {
-  let raw;
+  let bytes: ArrayBuffer;
   try {
-    raw = await file.text();
+    bytes = await file.arrayBuffer();
   } catch {
     throw new Error(`${field} — unable to read ${file.name}. Select the file again.`);
+  }
+  let raw: string;
+  try {
+    // File.text() replaces invalid bytes, which can turn distinct citations into matches.
+    raw = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw new Error(`${field} — invalid UTF-8 in ${file.name}. Save the original as UTF-8 and try again.`);
   }
   try {
     return JSON.parse(raw);
