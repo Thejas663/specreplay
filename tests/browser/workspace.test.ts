@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { after, before, test, type TestContext } from "node:test";
 import { chromium, type Browser, type Page } from "playwright";
 import { createServer, type ViteDevServer } from "vite";
@@ -416,13 +419,13 @@ async function clarify(page: Page) {
   assert.match(await overall(page).innerText(), /1 unresolved/);
 }
 
-async function download(page: Page, json: boolean) {
+async function download(page: Page, json: boolean, slug = "cricket-net-bookings") {
   await button(page, "Export").click();
   const [file] = await Promise.all([
     page.waitForEvent("download"),
     button(page, json ? "Save review JSON" : "Export Markdown report").click(),
   ]);
-  assert.equal(file.suggestedFilename(), "cricket-net-bookings-review." + (json ? "json" : "md"));
+  assert.equal(file.suggestedFilename(), slug + "-review." + (json ? "json" : "md"));
   const path = await file.path();
   return { path, text: await readFile(path, "utf8") };
 }
@@ -437,6 +440,38 @@ async function resume(page: Page, path: string) {
 function protectedOnExit(page: Page) {
   return page.evaluate(() => !window.dispatchEvent(new Event("beforeunload", { cancelable: true })));
 }
+
+test("resume a CLI review, inspect the tournament evidence and export a human decision", async t => {
+  const dir = await mkdtemp(join(tmpdir(), "specreplay browser "));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const path = join(dir, "pending review.json");
+  execFileSync(process.execPath, ["scripts/cli.ts", "review", "--previous", "examples/cricket.json",
+    "--next", "examples/tournament-requirements.json", "--format", "review-json",
+    "--name", "CLI tournament", "--output", path]);
+  const pending = JSON.parse(await readFile(path, "utf8"));
+  const page = await open(t);
+  await resume(page, path);
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  assert.equal(await page.locator(".dataset span").innerText(), "CLI tournament");
+  await button(page, "Changed 1").click();
+  assert.equal(await page.locator("h1").innerText(), "Requirement R2");
+  assert.equal(await page.locator(".title .status").innerText(), "Changed");
+  assert.equal(await page.getByRole("article").count(), 1);
+  assert.equal(await decision(page).inputValue(), "Pending");
+  assert.equal(await page.locator(".evidence .exact").innerText(), "Quote still matches");
+  await button(page, "Existing issues 2").click();
+  assert.match(await page.getByRole("article", { name: "T3" }).innerText(), /Quote mismatch/);
+  assert.match(await page.getByRole("article", { name: "T4" }).innerText(), /Unknown requirement/);
+  await button(page, "Change review 1").click();
+  await clarify(page);
+  const saved = JSON.parse((await download(page, true, "cli-tournament")).text);
+  assert.equal(saved.version, 1);
+  assert.deepEqual(saved.input, pending.input);
+  assert.equal(saved.decisions.length, 1);
+  const entry = saved.decisions[0];
+  assert.deepEqual([entry.requirementId, entry.artifactId, entry.decision, entry.note],
+    ["R2", "T2", "Needs clarification", refund]);
+});
 
 test("download a complete tournament review, resume from disk and invalidate only T2 at 12 hours", async t => {
   const page = await open(t);
