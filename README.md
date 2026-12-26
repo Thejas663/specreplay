@@ -27,7 +27,13 @@ Open [the local workspace](http://127.0.0.1:5173/) or the loopback URL printed b
 3. Select **Export → Export Markdown report** for a pull request. Choose **Export → Save review JSON** to keep a resumable copy. Check your downloads, then select **I saved the file**. To reopen it, use **Import JSON → Saved review**, choose the file and select **Resume review**.
 4. Edit R2, replace 24 with 12 and confirm **Apply and clear review**. T2 returns to **Pending**, the old note disappears and the quote now mismatches. **… → Restore original** removes the change from the queue. **Existing issues** still shows T3's previous mismatch and T4's missing R9.
 
-Use **+** to add a proposed requirement and **…** to remove one. **Changed** includes additions and removals. Press `/` outside a text field to search IDs or text in either snapshot. Use arrow keys in the list, Enter to select and Escape to dismiss a dialog. On narrow screens **Requirements** opens the list. Expand a card to see all its quotes, change the decision or edit the optional note (up to 2,000 characters). **Clear** removes both the decision and note after confirmation.
+Use **+** to add a proposed requirement and **…** to remove one. **Changed** includes additions and removals. Press `/` outside fields and dialogs to search IDs or text in either snapshot. Use arrow keys in the list, Enter to select and Escape to dismiss a dialog. On narrow screens **Requirements** opens the list. Expand a card to see all its quotes, change the decision or edit the optional note (up to 2,000 characters). **Clear** removes both the decision and note after confirmation.
+
+### Large comparisons
+
+SpecReplay highlights word changes, including small edits near the 4,000-character limit. When a replacement exceeds 256 token insertions and deletions combined, a notice explains why the comparison shows both complete texts without word highlighting. The audit and review queue still use the exact sources.
+
+**Existing issues** shows up to 40 citations per page. Use the previous and next buttons or jump to a page by number. Citations for the same artifact under one requirement stay together. **View rule** opens the source when available. The total count, saved JSON and Markdown report cover the entire review regardless of page or filters.
 
 ### What counts as reviewed
 
@@ -73,7 +79,7 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-Prompt 04 passed both TypeScript checks, 52 unit and integration tests, 14 Chromium tests, the MCP demo and the production build on Node 24.12.0. The build still reports two Lucide directive warnings. See the [verification log](docs/PROGRESS.md) for cross-browser checks and limitations.
+On Node 24.12.0, a clean install passed both TypeScript checks, 64 unit and integration tests, 28 Chromium tests, the stdio demo and the production build. The build emits two Lucide directive warnings. The production workspace was also verified in Firefox and WebKit at widths from 320 to 1440 pixels. See the [verification log](docs/PROGRESS.md) and [performance measurements](docs/PERFORMANCE.md).
 
 ### MCP demo
 
@@ -144,8 +150,8 @@ const result = await client.callTool({ name: "review_changes", arguments: input 
 
 The comparison follows explicit citations only. Uncited dependencies require independent review. A flagged test may still be valid, and an exact quotation alone cannot establish correctness. Both tools return `semanticReview` set to `required`.
 
-## Build it further
+## Project references
 
-The next milestone is Prompt 05 in [BUILD_GUIDE.md](BUILD_GUIDE.md), verification of the editor connection. See [the progress log](docs/PROGRESS.md) for verified results and [the study protocol](docs/RESEARCH.md) before collecting data. All examples are synthetic.
+Both registered tools have been verified in Codex against the browser example. See the [build guide](BUILD_GUIDE.md) and [verification log](docs/PROGRESS.md) for development details. All examples are synthetic. See the [study protocol](docs/RESEARCH.md) before collecting data.
 
 Official references: [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) · [Codex MCP](https://developers.openai.com/codex/mcp/) · [Antigravity MCP](https://antigravity.google/docs/mcp/) · [Codex project instructions](https://developers.openai.com/codex/guides/agents-md/).

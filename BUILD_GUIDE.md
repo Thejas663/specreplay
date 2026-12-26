@@ -2,7 +2,7 @@
 
 Build a developer tool that answers one question after a requirement changes. Which generated tests and specifications should a reviewer revisit, and why?
 
-**Prompt 05 is complete. Prompt 06 is next.** Open the existing `specreplay-mcp` folder in Antigravity. Paste one block into Codex at a time. The app and the editor integration use the same TypeScript logic. Keep the folder, package name and MCP server identifier stable.
+**Prompt 06A.2 is complete. Prompt 06B is next.** Open the existing `specreplay-mcp` folder in Antigravity. Paste one block into Codex at a time. The app and the editor integration use the same TypeScript logic. Keep the folder, package name and MCP server identifier stable.
 
 | Milestone | Ship when |
 | --- | --- |
@@ -11,7 +11,8 @@ Build a developer tool that answers one question after a requirement changes. Wh
 | 03 · Review workspace | Complete. The browser supports local import, proposed edits, word diffs and linked evidence. Desktop and mobile checks passed. |
 | 04 · Decisions and export | Complete. Reviewers can record decisions, resume local JSON files and export a Markdown report. Stale decisions return to Pending. |
 | 05 · Editor connection | Complete. Both registered tools ran in Codex and matched the browser example. |
-| 06 · Release checks | A fresh installation passes checks and the sample workflow runs from start to finish. |
+| 06A · Release audit and fixes | Complete through 06A.2. A fresh installation passed 92 tests, the stdio demo and the production build. |
+| 06B · Remaining release checks | Pending. No CI workflow has been added. |
 
 The first usable product is 02–04. Keep raw study runs, model comparisons and scoring in the research workflow. The product can review exported inputs from either workflow.
 
@@ -103,7 +104,9 @@ Invoke the registered specreplay MCP tools. Send examples/cricket.json to audit_
 
 **Verified on 2026-12-26.** The live `audit_trace` and `review_changes` calls agreed with the browser. Only R2 changed. Only T2 needed review, with `exact_quote` before and after. T3 → R3 retained `quote_mismatch` and T4 → R9 retained `unknown_requirement`. Both tools returned `semanticReview: "required"`. See the [verification log](docs/PROGRESS.md#05b--live-codex-mcp-verification-complete--2026-12-26).
 
-## Prompt 06 · Verify the release candidate
+## Prompt 06 · Original release plan
+
+The work was split after the independent audit. Prompt 06A.1 fixed import, editing and save protection. Prompt 06A.2 addressed performance, keyboard access, the optional dependency graph and documentation. See the [verification log](docs/PROGRESS.md) and [benchmarks](docs/PERFORMANCE.md). The following block records the original scope. Prompt 06B remains separate.
 
 ```text
 Review the actual repository as a release candidate. Verify the Git root matches the project before inspecting status. Check for accidental private data, tokens or local paths without printing sensitive content. Make a disposable clean copy of the intended source files outside the working tree. Install from the lockfile with Node 24, run the complete test suite, MCP demo and production web build. Confirm the tournament example works through the user interface and via MCP. Fix reproducible defects with focused regression tests.
