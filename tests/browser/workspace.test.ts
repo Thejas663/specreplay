@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { after, before, test, type TestContext } from "node:test";
 import { chromium, type Browser, type Page } from "playwright";
 import { createServer, type ViteDevServer } from "vite";
+import { cricket, entry as gitReviewer, gitFixture, tournament } from "../gitFixture.ts";
 
 let server: ViteDevServer;
 let browser: Browser;
@@ -441,6 +442,32 @@ function protectedOnExit(page: Page) {
   return page.evaluate(() => !window.dispatchEvent(new Event("beforeunload", { cancelable: true })));
 }
 
+async function verifyPendingTournament(t: TestContext, path: string, name: string, slug: string, input: unknown) {
+  const page = await open(t);
+  await resume(page, path);
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  assert.equal(await page.locator(".dataset span").innerText(), name);
+  await button(page, "Changed 1").click();
+  assert.equal(await page.locator("h1").innerText(), "Requirement R2");
+  assert.equal(await page.locator(".title .status").innerText(), "Changed");
+  assert.equal(await page.getByRole("article").count(), 1);
+  assert.equal(await page.getByRole("article", { name: "T2" }).count(), 1);
+  assert.equal(await decision(page).inputValue(), "Pending");
+  assert.equal(await page.locator(".evidence .exact").innerText(), "Quote still matches");
+  await button(page, "Existing issues 2").click();
+  assert.match(await page.getByRole("article", { name: "T3" }).innerText(), /Quote mismatch/);
+  assert.match(await page.getByRole("article", { name: "T4" }).innerText(), /Unknown requirement/);
+  await button(page, "Change review 1").click();
+  await clarify(page);
+  const saved = JSON.parse((await download(page, true, slug)).text);
+  assert.equal(saved.version, 1);
+  assert.deepEqual(saved.input, input);
+  assert.equal(saved.decisions.length, 1);
+  const entry = saved.decisions[0];
+  assert.deepEqual([entry.requirementId, entry.artifactId, entry.decision, entry.note],
+    ["R2", "T2", "Needs clarification", refund]);
+}
+
 test("resume a CLI review, inspect the tournament evidence and export a human decision", async t => {
   const dir = await mkdtemp(join(tmpdir(), "specreplay browser "));
   t.after(() => rm(dir, { recursive: true, force: true }));
@@ -449,28 +476,18 @@ test("resume a CLI review, inspect the tournament evidence and export a human de
     "--next", "examples/tournament-requirements.json", "--format", "review-json",
     "--name", "CLI tournament", "--output", path]);
   const pending = JSON.parse(await readFile(path, "utf8"));
-  const page = await open(t);
-  await resume(page, path);
-  await page.getByRole("dialog").waitFor({ state: "hidden" });
-  assert.equal(await page.locator(".dataset span").innerText(), "CLI tournament");
-  await button(page, "Changed 1").click();
-  assert.equal(await page.locator("h1").innerText(), "Requirement R2");
-  assert.equal(await page.locator(".title .status").innerText(), "Changed");
-  assert.equal(await page.getByRole("article").count(), 1);
-  assert.equal(await decision(page).inputValue(), "Pending");
-  assert.equal(await page.locator(".evidence .exact").innerText(), "Quote still matches");
-  await button(page, "Existing issues 2").click();
-  assert.match(await page.getByRole("article", { name: "T3" }).innerText(), /Quote mismatch/);
-  assert.match(await page.getByRole("article", { name: "T4" }).innerText(), /Unknown requirement/);
-  await button(page, "Change review 1").click();
-  await clarify(page);
-  const saved = JSON.parse((await download(page, true, "cli-tournament")).text);
-  assert.equal(saved.version, 1);
-  assert.deepEqual(saved.input, pending.input);
-  assert.equal(saved.decisions.length, 1);
-  const entry = saved.decisions[0];
-  assert.deepEqual([entry.requirementId, entry.artifactId, entry.decision, entry.note],
-    ["R2", "T2", "Needs clarification", refund]);
+  await verifyPendingTournament(t, path, "CLI tournament", "cli-tournament", pending.input);
+});
+
+test("resume a Git review with the base citations even when the proposal removes its artifacts", async t => {
+  const { cwd, trace, commit } = gitFixture(t);
+  const base = commit(cricket);
+  const head = commit({ ...tournament, artifacts: [] });
+  const path = join(cwd, "pending review.json");
+  execFileSync(process.execPath, [gitReviewer, "--base", base, "--head", head, "--trace", trace,
+    "--review-json", path], { cwd });
+  await verifyPendingTournament(t, path, trace, "traces-cricket",
+    { previous: cricket, nextRequirements: tournament.requirements });
 });
 
 test("download a complete tournament review, resume from disk and invalidate only T2 at 12 hours", async t => {

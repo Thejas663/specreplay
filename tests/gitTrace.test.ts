@@ -27,6 +27,22 @@ test("committed base evidence survives artifact edits and dirty worktree files",
   assert.equal(git("rev-parse", "HEAD"), head);
 });
 
+test("a proposed merge preserves independent base edits that the topic tip lacks", t => {
+  const { cwd, trace, git, commit } = gitFixture(t);
+  const ancestor = commit(cricket);
+  const requirements = cricket.requirements.map(r => r.id === "R1" ? { ...r, text: r.text + " Check all nets." } : r);
+  const base = commit({ ...cricket, requirements });
+  git("switch", "--quiet", "--detach", ancestor);
+  const topic = commit(tournament);
+  git("switch", "--quiet", "--detach", base);
+  git("merge", "--quiet", "--no-ff", "--no-edit", topic);
+  const head = git("rev-parse", "HEAD");
+  assert.equal(git("rev-parse", head + "^1"), base);
+  assert.equal(git("rev-parse", head + "^2"), topic);
+  assert.deepEqual(reviewGit({ base, head: topic, trace }, cwd).comparison.report.changed, ["R1", "R2"]);
+  assert.deepEqual(reviewGit({ base, head, trace }, cwd).comparison.report.changed, ["R2"]);
+});
+
 test("unchanged, reordered and artifact-only edits keep the same empty queue", t => {
   const { cwd, trace, commit } = gitFixture(t);
   const base = commit(cricket);
