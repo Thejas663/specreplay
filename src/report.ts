@@ -1,7 +1,7 @@
 import { pairKey, pending, progress, type ReviewState } from "./decisions.ts";
 import type { Citation } from "./comparison.ts";
 
-const evidence = {
+export const evidence = {
   exact_quote: "Exact quote",
   quote_mismatch: "Quote mismatch",
   unknown_requirement: "Unknown requirement",
@@ -9,7 +9,7 @@ const evidence = {
 
 // Escape untrusted prose before adding our own Markdown. Preserve line breaks and
 // indentation without allowing headings, HTML, links, mentions or nested lists.
-function escapeLine(line: string) {
+export function escapeLine(line: string) {
   return line.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u202a-\u202e\u2066-\u2069]/gu, "�")
     .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
     .replace(/[\\`*_{}[\]#|~$!]/gu, "\\$&")

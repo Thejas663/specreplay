@@ -1,6 +1,5 @@
 import { basename } from "node:path";
-import { parseArgs } from "node:util";
-import { ZodError } from "zod/v4";
+import { parseOptions, runCli } from "./cliRuntime.ts";
 import pkg from "../package.json" with { type: "json" };
 import { auditInput, auditTrace } from "../src/audit.ts";
 import { startReview } from "../src/decisions.ts";
@@ -48,19 +47,13 @@ function optionsFor(command: keyof typeof usage, args: string[]) {
     name: { type: "string" },
     "fail-on-review": { type: "boolean" },
   } as const;
-  const { values, tokens } = parseArgs({ args, options, tokens: true });
-  const seen = new Set<string>();
-  for (const token of tokens) {
-    if (token.kind !== "option") throw new CliError("Expected named options only");
+  const values = parseOptions(args, options);
+  for (const name of Object.keys(values)) {
     const wrongCommand = command === "audit"
-      ? ["previous", "next", "name", "fail-on-review"].includes(token.name)
-      : token.name === "input";
-    if (wrongCommand) throw new CliError("--" + token.name + " is not available for " + command);
-    if (seen.has(token.name)) throw new CliError("Duplicate option --" + token.name);
-    seen.add(token.name);
-    if (token.value === "") throw new CliError("Missing value for --" + token.name);
+      ? ["previous", "next", "name", "fail-on-review"].includes(name)
+      : name === "input";
+    if (wrongCommand) throw new CliError("--" + name + " is not available for " + command);
   }
-  if (values.help && seen.size !== 1) throw new CliError("Use --help on its own");
   if (values.force && !values.output) throw new CliError("--force requires --output");
   return values;
 }
@@ -115,26 +108,4 @@ function main([command, ...args]: string[]) {
   return status;
 }
 
-function diagnostic(error: unknown) {
-  if (error instanceof CliError) return error.message;
-  if (error instanceof ZodError) {
-    const issue = error.issues[0]!;
-    const message = issue.code === "unrecognized_keys" ? "unexpected field" : issue.message;
-    return "Invalid " + (issue.path.join(".") || "input") + ": " + message;
-  }
-  if (error instanceof TypeError && "code" in error && String(error.code).startsWith("ERR_PARSE_ARGS")) {
-    return "Unknown option or invalid argument. Check option names and values with --help";
-  }
-  return "Unable to complete the request";
-}
-
-process.stdout.on("error", () => {
-  process.stderr.write("SpecReplay: unable to write stdout\n");
-  process.exitCode = 2;
-});
-try {
-  process.exitCode = main(process.argv.slice(2));
-} catch (error) {
-  process.stderr.write("SpecReplay: " + diagnostic(error) + "\n");
-  process.exitCode = 2;
-}
+runCli(main);

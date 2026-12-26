@@ -6,7 +6,8 @@ import type { TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 import { auditInput, requirementList } from "../src/audit.ts";
 
-const original = new URL("../traces/cricket.json", import.meta.url);
+// Keep fixture inputs stable when a PR edits the monitored trace itself.
+const original = new URL("../examples/cricket.json", import.meta.url);
 const proposal = new URL("../examples/tournament-requirements.json", import.meta.url);
 export const cricket = auditInput.parse(JSON.parse(readFileSync(original, "utf8")));
 export const tournament = { ...cricket, requirements: requirementList.parse(JSON.parse(readFileSync(proposal, "utf8"))) };
