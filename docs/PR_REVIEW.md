@@ -52,15 +52,19 @@ The summary shows up to 10 changed, added or removed rules, 12 affected citation
 - GitHub sends [pull_request events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request) for opened, synchronized and reopened PRs targeting `main`. A newer run supersedes an older run for that PR. Merge conflicts can prevent a run and fork contributions may require approval.
 - [Checkout](https://github.com/actions/checkout) selects the trusted base with persisted credentials disabled. The job fetches the event's `GITHUB_SHA` and its parents from the public base repository, including for fork PRs. This synthetic merge includes concurrent changes from `main` that the branch tip may lack. Its first parent must agree with the event base SHA when supplied. If that field is absent, checkout starts at trusted `main` and switches to the merge's first parent before setup.
 - Only the base supplies `.nvmrc`, npm scripts, lockfile, dependencies and reviewer code. The job caches npm downloads and runs `npm ci --ignore-scripts`. Git reads the proposed trace as raw data. The workflow never checks out the proposed tree or interpolates PR prose into commands. Review changes to workflow YAML itself carefully, since a PR can propose a different workflow definition.
-- The Ubuntu job has a ten-minute timeout, read-only contents permission and pinned official actions. It needs no custom secrets, write token or external review service. It appends escaped Markdown to the [job summary](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#adding-a-job-summary). The summary is visible on the public run. It posts no comments and uploads no review files.
+- The Ubuntu job has a ten-minute timeout, read-only contents permission and pinned official actions. It needs no custom secrets, write token or external review service. It appends escaped Markdown to the [job summary](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#adding-a-job-summary). GitHub may require sign-in to see the summary. The job posts no comments and uploads no review files.
 
-## Example from a local proposed merge
+## Tournament demonstration
 
-These short IDs came from a disposable Git fixture. The proposal removed its artifacts and appended a tournament exception. The historical links still yield one pending pair.
+[Draft PR #1](https://github.com/Thejas663/specreplay/pull/1) changes only R2 in `traces/cricket.json` and preserves all five artifacts and their evidence. It stays open and unmerged as a demonstration. [Application CI](https://github.com/Thejas663/specreplay/actions/runs/51995651773) passed all 128 tests. The separate [requirement review job](https://github.com/Thejas663/specreplay/actions/runs/51995651815/job/160763767247) installed the base dependencies and ran **Review committed requirements** successfully.
+
+The run compared base `3773c71b60b5` with GitHub's proposed merge `fe51420e98a4`. Its second parent was the demo head `ad39e85cd689`. GitHub can regenerate the merge ref as `main` advances.
+
+The following Markdown was reproduced locally from those exact commits. GitHub's Markdown API rendered the three tables. The signed-out run page and authenticated job logs did not expose the published summary for direct comparison.
 
 ## SpecReplay · Human review required
 
-`traces/cricket.json` · `4f3cf97874c1` → `4dca131f482f`
+`traces/cricket.json` · `3773c71b60b5` → `fe51420e98a4`
 
 Changed 1 · Added 0 · Removed 0
 

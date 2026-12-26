@@ -2,7 +2,7 @@
 
 Build a developer tool that answers one question after a requirement changes. Which generated tests and specifications should a reviewer revisit, and why?
 
-**Prompt 07B is complete. Prompt 07C is next.** The [verification log](docs/PROGRESS.md) distinguishes standard CI and local Git verification from the pending live PR check. Keep the folder, package name and MCP server identifier stable.
+**Prompt 07C · Both live PR workflows passed.** The [verification log](docs/PROGRESS.md) records the remaining check of the published job summary. Keep the folder, package name and MCP server identifier stable.
 
 | Milestone | Ship when |
 | --- | --- |
@@ -15,7 +15,8 @@ Build a developer tool that answers one question after a requirement changes. Wh
 | 06B · Continuous integration | Complete. [SpecReplay CI](https://github.com/Thejas663/specreplay/actions/runs/51935773896) passed all 92 tests, the stdio demo and the production build on Ubuntu. |
 | 06C · Release candidate verification | Complete. The clean install, 92 tests, production browser workflows and both MCP connections passed. |
 | 07A · Local CLI | Complete. The CLI audits traces, compares requirements and prepares pending reviews for the browser. All 111 local tests passed. |
-| 07B · Automated requirement review | Implemented and verified locally with 128 passing tests. Live PR execution remains pending. |
+| 07B · Automated requirement review | Implemented and verified locally with 128 passing tests. |
+| 07C · Live demonstration | Both workflows passed on [draft PR #1](https://github.com/Thejas663/specreplay/pull/1). Direct inspection of the published summary remains pending. |
 
 The first usable product is 02–04. Keep raw study runs, model comparisons and scoring in the research workflow. The product can review exported inputs from either workflow.
 
@@ -133,7 +134,11 @@ The [CLI](docs/CLI.md) uses the [shared analysis and review modules](docs/ARCHIT
 
 ## Prompt 07B · Automated requirement review
 
-The [PR workflow](docs/PR_REVIEW.md) runs the trusted base reviewer against two committed traces. The proposed merge supplies requirements and the base preserves the original evidence. Valid findings are advisory. The local Git command produces a bounded Markdown summary and optional complete review JSON. The workflow publishes only the summary. A push to `main` verifies standard CI. Live PR execution belongs to Prompt 07C.
+The [PR workflow](docs/PR_REVIEW.md) runs the trusted base reviewer against two committed traces. The proposed merge supplies requirements and the base preserves the original evidence. Valid findings are advisory. The local Git command produces a bounded Markdown summary and optional complete review JSON. The workflow publishes only the summary. A push to `main` verifies standard CI.
+
+## Prompt 07C · Live demonstration
+
+[Requirement Review](https://github.com/Thejas663/specreplay/actions/runs/51995651815) executed the analysis step on the tournament exception. [Standard CI](https://github.com/Thejas663/specreplay/actions/runs/51995651773) passed separately. The [reproduced comparison](docs/PR_REVIEW.md#tournament-demonstration) retained T2's exact quote and left the refund question to a reviewer. Keep the demonstration PR open as a draft.
 
 ## Recovery prompt
 

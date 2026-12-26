@@ -2,9 +2,13 @@
 
 SpecReplay is a local review tool that shows which specifications and tests to revisit when a requirement changes. It follows explicit citations, compares the complete text of each rule and keeps previous citation problems separate from new review work.
 
-A test can quote a rule exactly and still need review. In the cricket example, a new tournament exception leaves the quoted cancellation rule intact. SpecReplay flags the linked test. A reviewer decides whether its full-refund expectation still holds.
-
 Run the [CLI](docs/CLI.md) against local files, record decisions in the React workspace or call the read-only MCP tools `audit_trace` and `review_changes` from an editor. All three use the same [TypeScript core](docs/ARCHITECTURE.md).
+
+## See SpecReplay in action
+
+[Draft PR #1](https://github.com/Thejas663/specreplay/pull/1) adds a tournament exception to a fictional cricket booking policy. The [GitHub requirement review](https://github.com/Thejas663/specreplay/actions/runs/51995651815) ran successfully. [Replaying the same merge](docs/PR_REVIEW.md#tournament-demonstration) flagged just one test, **T2**.
+
+T2 still quotes R2 exactly. But should a tournament booking receive a full refund when cancelled 24 hours before practice? The quote establishes a text match. A reviewer decides whether the expectation still holds.
 
 ## Quick start
 
@@ -119,7 +123,7 @@ npm run test:browser
 
 [SpecReplay CI](.github/workflows/ci.yml) runs these checks on Ubuntu for pushes and pull requests to `main`, with manual runs also available. [View GitHub Actions runs](https://github.com/Thejas663/specreplay/actions/workflows/ci.yml).
 
-The separate [PR workflow](.github/workflows/specreplay-review.yml) writes an impact summary to GitHub Actions. It skips unchanged traces and fails on invalid comparisons. Live PR verification is pending.
+The separate [PR workflow](.github/workflows/specreplay-review.yml) writes an advisory impact summary to GitHub Actions. It skips unchanged traces and fails on invalid comparisons.
 
 The suite includes 98 unit and integration tests and 30 Chromium tests, including imports from both CLI review commands. Git is required for the isolated revision fixtures. The build emits two Lucide directive warnings. See the [verification log](docs/PROGRESS.md) for clean installs and production browser checks, and [performance measurements](docs/PERFORMANCE.md) for large comparisons.
 
