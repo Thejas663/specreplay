@@ -179,3 +179,31 @@ test("visual diffs preserve both source strings and make changed whitespace visi
   assert.equal(wordDiff("A B", "A  B").filter(p => p.whitespace).length, 2);
   assert.equal(visibleSpaces("  \t\n"), "··⇥↵\n");
 });
+
+test("small edits retain word highlights even near the text limit", () => {
+  const old = "Check the booking. ".repeat(208);
+  const parts = wordDiff(old, old + "Tournament bookings are exempt.");
+  assert.ok(parts.every(part => !part.fallback));
+  assert.deepEqual(parts.filter(part => part.added).map(part => part.value), ["Tournament bookings are exempt."]);
+});
+
+test("expensive replacements fall back deterministically without losing either source", () => {
+  for (const [before, after] of [
+    ["a!".repeat(2000), "b?".repeat(2000)],
+    ["予約 🏏\r\n".repeat(400), "ಕನ್ನಡ\nCafé\t".repeat(300)],
+  ] as const) {
+    const parts = wordDiff(before, after);
+    assert.deepEqual(parts.map(p => [p.fallback, p.removed, p.added]), [[true, true, false], [true, false, true]]);
+    assert.equal(parts.filter(p => !p.added).map(p => p.value).join(""), before);
+    assert.equal(parts.filter(p => !p.removed).map(p => p.value).join(""), after);
+    assert.deepEqual(wordDiff(before, after), parts);
+  }
+});
+
+test("large additions and removals stay one-sided", () => {
+  const text = "a!".repeat(2000);
+  for (const addition of [false, true]) {
+    const parts = addition ? wordDiff("", text) : wordDiff(text, "");
+    assert.deepEqual(parts.map(p => [p.value, p.added, p.removed, p.fallback]), [[text, addition, !addition, false]]);
+  }
+});

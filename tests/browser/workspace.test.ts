@@ -77,6 +77,25 @@ test("desktop comparison shows only the exception, T2, and two separate historic
   assert.equal(await page.locator("h1").innerText(), "Requirement R3");
 });
 
+test("a full-text fallback keeps both sources, evidence and decisions independently reviewable", async t => {
+  const page = await open(t);
+  const oldText = "a!".repeat(2000);
+  const newText = "b?".repeat(2000);
+  await importComparison(page, {
+    requirements: [{ id: "R2", text: oldText }],
+    artifacts: [{ id: "T2", kind: "test", text: "Check text.", evidence: [{ requirementId: "R2", quote: "a!" }] }],
+  }, [{ id: "R2", text: newText }]);
+  assert.match(await page.getByRole("note").innerText(), /Both versions are shown in full/);
+  assert.equal(await page.locator(".previous p").textContent(), oldText);
+  assert.equal(await page.locator(".proposed p").textContent(), newText);
+  assert.equal(await page.locator(".diff ins, .diff del").count(), 0);
+  assert.equal(await page.locator(".mismatch").innerText(), "Quote mismatch");
+  await decision(page).selectOption("Still valid");
+  assert.equal(await page.locator(".mismatch").innerText(), "Quote mismatch");
+  assert.match(await overall(page).innerText(), /Review complete/);
+  await noOverflow(page);
+});
+
 test("the 12-hour replay, undo, empty filter, and reset update the rendered report", async t => {
   const page = await open(t);
   await button(page, "Edit").click();
@@ -415,21 +434,24 @@ test("a failed download request never offers confirmation or clears protection",
   assert.ok(await protectedOnExit(page));
 });
 
-async function multilineReview(page: Page, proposal: string) {
-  const quote = "Allow cancellation.\r\nGive notice.";
-  const previous = {
-    requirements: [{ id: "R2", text: quote }],
-    artifacts: [{ id: "T2", kind: "test", text: "Cancel.", evidence: [{ requirementId: "R2", quote }] }],
-  };
+async function importComparison(page: Page, previous: unknown, proposal: unknown) {
   await button(page, "Import JSON").click();
   const inputs = page.locator("dialog input");
   const upload = (data: unknown) => ({
     name: "Cricket net bookings.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(data)),
   });
   await inputs.first().setInputFiles(upload(previous));
-  await inputs.last().setInputFiles(upload([{ id: "R2", text: proposal }]));
+  await inputs.last().setInputFiles(upload(proposal));
   await page.locator("dialog button[type=submit]").click();
   await page.getByRole("dialog").waitFor({ state: "hidden" });
+}
+
+async function multilineReview(page: Page, proposal: string) {
+  const quote = "Allow cancellation.\r\nGive notice.";
+  await importComparison(page, {
+    requirements: [{ id: "R2", text: quote }],
+    artifacts: [{ id: "T2", kind: "test", text: "Cancel.", evidence: [{ requirementId: "R2", quote }] }],
+  }, [{ id: "R2", text: proposal }]);
 }
 
 test("unchanged and appended multiline proposals preserve cited CRLF text through JSON resume", async t => {

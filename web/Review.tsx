@@ -30,7 +30,8 @@ function RuleActions({ rule, edit }: { rule: Rule; edit: Action }) {
 
 function Diff({ rule }: { rule: Rule }) {
   const pieces = useMemo(() => wordDiff(rule.previous, rule.proposed), [rule.previous, rule.proposed]);
-  return (
+  const fallback = pieces[0]?.fallback;
+  const comparison = (
     <section className="diff panel" aria-label="Requirement comparison">
       {(["previous", "proposed"] as const).map(side => {
         const before = side === "previous";
@@ -41,7 +42,7 @@ function Diff({ rule }: { rule: Rule }) {
             ? <p className="absent">{before ? "New requirement" : "Removed from proposal"}</p>
             : <p>{pieces.map((piece, index) => {
               if (before ? piece.added : piece.removed) return null;
-              if (!piece.added && !piece.removed) return piece.value;
+              if (fallback || (!piece.added && !piece.removed)) return piece.value;
               const Tag = before ? "del" : "ins";
               return <Fragment key={index}>{piece.prefix}<Tag>
                 {piece.whitespace ? visibleSpaces(piece.value) : piece.highlight}
@@ -52,6 +53,13 @@ function Diff({ rule }: { rule: Rule }) {
       <span className="direction"><ArrowRight /></span>
     </section>
   );
+  if (!fallback) return comparison;
+  return <>
+    <p className="hint" role="note"><Info />
+      Too many edits for word highlighting. Both versions are shown in full.
+    </p>
+    {comparison}
+  </>;
 }
 
 type ArtifactProps = { item: LinkedArtifact } & (
