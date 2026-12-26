@@ -1,15 +1,17 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
 interface MenuProps {
   label: string;
   trigger: ReactNode;
   className: string;
+  triggerRef?: RefObject<HTMLButtonElement | null>;
   children: ReactNode;
 }
 
-export function ActionMenu({ label, trigger, className, children }: MenuProps) {
+export function ActionMenu({ label, trigger, className, children, triggerRef }: MenuProps) {
   const [open, setOpen] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
+  const localButton = useRef<HTMLButtonElement>(null);
+  const button = triggerRef ?? localButton;
   const menu = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;

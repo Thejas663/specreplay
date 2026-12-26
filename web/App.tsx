@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ChevronLeft, ChevronRight, CircleAlert, Folder, GitCompareArrows, PanelLeft, RotateCcw, Upload,
+  ChevronLeft, ChevronRight, CircleAlert, Folder, GitCompareArrows, PanelLeft, RotateCcw, Upload, X,
 } from "lucide-react";
 import previous from "../examples/cricket.json";
 import nextRequirements from "../examples/tournament-requirements.json";
@@ -17,11 +17,15 @@ import mark from "./mark.svg";
 const example = reviewInput.parse({ previous, nextRequirements });
 const exampleName = "Cricket net bookings";
 type Overlay = Edit["kind"] | "import" | "reset" | "drawer" | null;
+type FileState = { review: ReviewState; status: "clean" | "requested" };
 
 export function App() {
   const [review, setReview] = useState(() => startReview(example, exampleName));
   const { input, comparison, name: dataset } = review;
-  const [edited, setEdited] = useState(false);
+  // Edits create a new immutable review. An older export can only confirm its own snapshot.
+  const [file, setFile] = useState<FileState | undefined>({ review, status: "clean" });
+  const fileStatus = file?.review === review ? file.status : "unsaved";
+  const edited = fileStatus !== "clean";
   const [revision, setRevision] = useState(0);
   const protect = edited || review.records.size > 0;
   const [selected, setSelected] = useState<string>();
@@ -33,6 +37,7 @@ export function App() {
   const [notice, setNotice] = useState("");
   const pane = useRef<HTMLElement>(null);
   const drawerButton = useRef<HTMLButtonElement>(null);
+  const exportButton = useRef<HTMLButtonElement>(null);
   const visible = filterRules(comparison.rules, query, changed);
   const rule = selectRule(visible, selected);
   const position = rule ? visible.indexOf(rule) : -1;
@@ -81,7 +86,7 @@ export function App() {
   function unfilter() { setQuery(""); setChanged(false); }
   function load(next: ReviewState, message: string, dirty = false) {
     setReview(next);
-    setEdited(dirty);
+    setFile(dirty ? undefined : { review: next, status: "clean" });
     setRevision(n => n + 1);
     unfilter();
     select();
@@ -92,7 +97,7 @@ export function App() {
     const next = revise(review, snapshots);
     const invalidated = review.records.size > next.records.size;
     setReview(next);
-    setEdited(true);
+    setFile(undefined);
     unfilter();
     select(id);
     if (!invalidated) {
@@ -106,7 +111,22 @@ export function App() {
   }
   function record(key: string, value: Decision) {
     setReview(current => decide(current, key, value));
-    setEdited(true);
+    setFile(undefined);
+    setNotice("");
+  }
+  function requestSave(snapshot: ReviewState) {
+    if (!edited) {
+      setNotice("JSON download requested");
+      return;
+    }
+    setFile({ review: snapshot, status: "requested" });
+    setNotice("");
+  }
+  function finishSave(confirmed: boolean) {
+    if (file?.status !== "requested" || file.review !== review) return;
+    setFile(confirmed ? { review: file.review, status: "clean" } : undefined);
+    setNotice(confirmed ? "Save confirmed" : "Review still has unsaved changes");
+    exportButton.current?.focus();
   }
   const list = <Requirements query={query} search={setQuery} changed={changed} filter={setChanged}
     rules={visible} current={issues ? undefined : rule?.id} count={comparison.rules.length}
@@ -128,9 +148,14 @@ export function App() {
           <button className="import" aria-label="Import JSON" title="Import JSON" onClick={() => setOverlay("import")}>
             <Upload /><span>Import JSON</span>
           </button>
-          <ExportMenu review={review} notify={setNotice} saved={() => setEdited(false)} />
+          <ExportMenu review={review} notify={setNotice} requested={requestSave} triggerRef={exportButton} />
         </div>
       </header>
+      {fileStatus === "requested" && <div className="save-confirmation">
+        <span id="save-message" role="status">JSON download requested. Check your downloads.</span>
+        <button aria-describedby="save-message" onClick={() => finishSave(true)}>I saved the file</button>
+        <button className="plain icon" aria-label="Dismiss save confirmation" onClick={() => finishSave(false)}><X /></button>
+      </div>}
       <div className="workspace">
         <aside>{list}</aside>
         <main ref={pane} tabIndex={-1}>

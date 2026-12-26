@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type RefObject } from "react";
 import {
   ChevronDown, CircleAlert, CircleCheck, CircleHelp, ClipboardCheck, Download, FileJson,
   FilePenLine, FileText, MessageSquarePlus, RotateCcw, UserRound,
@@ -12,10 +12,11 @@ import { exportName, saveReview } from "./reviewFile.ts";
 interface ExportProps {
   review: ReviewState;
   notify: (message: string) => void;
-  saved: () => void;
+  triggerRef: RefObject<HTMLButtonElement | null>;
+  requested: (review: ReviewState) => void;
 }
 
-export function ExportMenu({ review, notify, saved }: ExportProps) {
+export function ExportMenu({ review, notify, requested, triggerRef }: ExportProps) {
   function download(format: "json" | "md") {
     const json = format === "json";
     try {
@@ -31,15 +32,15 @@ export function ExportMenu({ review, notify, saved }: ExportProps) {
         link.remove();
         window.setTimeout(() => URL.revokeObjectURL(link.href), 30000);
       }
-      if (json) saved();
-      notify(`Download started · ${link.download}`);
+      if (json) requested(review);
+      else notify(`Download requested · ${link.download}`);
     } catch {
       notify("Could not start the download. Check browser permissions and retry.");
     }
   }
 
   return (
-    <ActionMenu label="Export" trigger={<><Download />Export<ChevronDown /></>} className="primary">
+    <ActionMenu label="Export" trigger={<><Download />Export<ChevronDown /></>} className="primary" triggerRef={triggerRef}>
       <button onClick={() => download("md")}><FileText />Export Markdown report</button>
       <button onClick={() => download("json")}><FileJson />Save review JSON</button>
     </ActionMenu>

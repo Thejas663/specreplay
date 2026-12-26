@@ -19,8 +19,10 @@ after(async () => {
   await server?.close();
 });
 
-async function open(t: TestContext, width = 1440) {
-  const page = await browser.newPage({ viewport: { width, height: width < 600 ? 844 : 900 }, hasTouch: width < 600 });
+async function open(t: TestContext, width = 1440, acceptDownloads = true) {
+  const page = await browser.newPage({
+    viewport: { width, height: width < 600 ? 844 : 900 }, hasTouch: width < 600, acceptDownloads,
+  });
   const problems: string[] = [];
   page.on("pageerror", error => problems.push(error.message));
   page.on("console", message => {
@@ -45,7 +47,7 @@ function button(page: Page, name: string | RegExp) {
 }
 
 async function noOverflow(page: Page) {
-  const overflow = await page.locator("body, main, .topbar, .tabs, .diff, .detail, .artifact, dialog[open]").evaluateAll(
+  const overflow = await page.locator("body, main, .topbar, .save-confirmation, .tabs, .diff, .detail, .artifact, dialog[open]").evaluateAll(
     elements => elements.filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.className || el.tagName)
   );
   assert.deepEqual(overflow, []);
@@ -299,6 +301,8 @@ test("download a complete tournament review, resume from disk and invalidate onl
   assert.ok(await protectedOnExit(page));
   const json = await download(page, true);
   assert.equal(JSON.parse(json.text).version, 1);
+  assert.ok(await protectedOnExit(page));
+  await button(page, "I saved the file").click();
   assert.ok(!await protectedOnExit(page));
 
   await button(page, "Reset example").click();
@@ -332,6 +336,83 @@ test("download a complete tournament review, resume from disk and invalidate onl
   await button(page, /^R1/).click();
   assert.equal(await decision(page, "R1/S1").inputValue(), "Still valid");
   assert.equal(await decision(page, "R1/T1").inputValue(), "Update needed");
+});
+
+test("a denied JSON download keeps the real reload warning and unsaved note", async t => {
+  const page = await open(t, 1440, false);
+  await clarify(page);
+  await button(page, "Export").click();
+  const [denied] = await Promise.all([
+    page.waitForEvent("download"), button(page, "Save review JSON").click(),
+  ]);
+  assert.ok(await denied.failure());
+  assert.ok(await protectedOnExit(page));
+  const prompt = page.waitForEvent("dialog");
+  await page.evaluate(() => { window.setTimeout(() => location.reload(), 0); });
+  const dialog = await prompt;
+  assert.equal(dialog.type(), "beforeunload");
+  await dialog.dismiss();
+  assert.equal(await note(page).inputValue(), refund);
+  assert.ok(await protectedOnExit(page));
+});
+
+test("an unconfirmed or dismissed JSON download still protects reset, replacement and exit", async t => {
+  const page = await open(t, 390);
+  await clarify(page);
+  const file = await download(page, true);
+  assert.ok(await protectedOnExit(page));
+  await noOverflow(page);
+  await button(page, "Dismiss save confirmation").tap();
+  assert.ok(await protectedOnExit(page));
+  await button(page, "Reset example").tap();
+  await button(page, "Cancel").tap();
+  await resume(page, file.path);
+  await button(page, "Replace review").waitFor();
+  assert.match(await page.getByRole("dialog").innerText(), /Unsaved work will be lost/);
+  await button(page, "Cancel").tap();
+  assert.equal(await note(page).inputValue(), refund);
+  assert.ok(await protectedOnExit(page));
+});
+
+test("only a confirmed current JSON export clears protection and returns focus to Export", async t => {
+  const page = await open(t);
+  await clarify(page);
+  const confirm = button(page, "I saved the file");
+  await download(page, true);
+  assert.ok(await confirm.isVisible());
+  await note(page).fill("More recent edit");
+  assert.equal(await confirm.count(), 0);
+  await note(page).fill(refund);
+  assert.equal(await confirm.count(), 0);
+  assert.ok(await protectedOnExit(page));
+  await download(page, false);
+  assert.equal(await confirm.count(), 0);
+  assert.ok(await protectedOnExit(page));
+  await download(page, true);
+  await page.keyboard.press("Tab");
+  assert.ok(await confirm.evaluate(el => el === document.activeElement));
+  await page.keyboard.press("Enter");
+  assert.ok(await button(page, "Export").evaluate(el => el === document.activeElement));
+  assert.ok(!await protectedOnExit(page));
+  await decision(page).selectOption("Update needed");
+  assert.ok(await protectedOnExit(page));
+  await download(page, true);
+  await button(page, "Edit").click();
+  await page.getByLabel(/Proposed text/).fill(twelve);
+  await button(page, "Apply and clear review").click();
+  assert.equal(await confirm.count(), 0);
+  assert.ok(await protectedOnExit(page));
+});
+
+test("a failed download request never offers confirmation or clears protection", async t => {
+  const page = await open(t);
+  await clarify(page);
+  await page.evaluate(() => { URL.createObjectURL = () => { throw new Error("Download unavailable"); }; });
+  await button(page, "Export").click();
+  await button(page, "Save review JSON").click();
+  assert.match(await page.locator(".announcer").innerText(), /Could not start/);
+  assert.equal(await button(page, "I saved the file").count(), 0);
+  assert.ok(await protectedOnExit(page));
 });
 
 async function multilineReview(page: Page, proposal: string) {
