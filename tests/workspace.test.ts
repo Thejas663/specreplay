@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { visibleSpaces, wordDiff } from "../web/diff.ts";
 import { applyEdit, editText, importPair, readJson } from "../web/input.ts";
-import { compare, filterRules, quoteLabel, selectRule, type Snapshots } from "../web/workspace.ts";
+import { compare, filterRules, issuePages, quoteLabel, selectRule, type Snapshots } from "../web/workspace.ts";
 
 const file = (data: unknown) => new File([JSON.stringify(data)], "data.json");
 const original = await readFile(new URL("../examples/cricket.json", import.meta.url), "utf8");
@@ -62,6 +62,50 @@ test("previous unknown sources stay historical after adding a matching proposal"
   assert.equal(quoteLabel(link.citations[0]!, true), "Unknown requirement");
   assert.equal(link.needsReview, false);
   assert.equal(view.affectedCount, 1);
+});
+
+test("empty and small issue lists retain historical grouping and missing references", () => {
+  const clean = { ...example, previous: { ...example.previous, artifacts: [] } };
+  assert.deepEqual(issuePages(compare(clean)), []);
+  const pages = issuePages(compare(example));
+  assert.equal(pages.length, 1);
+  assert.deepEqual(pages[0]?.groups.map(g => [g.id, g.rule?.id, g.items[0]?.artifact.id]),
+    [["R3", "R3", "T3"], ["R9", undefined, "T4"]]);
+});
+
+test("all 2,000 historical citations appear exactly once in order with repeated evidence kept together", () => {
+  const artifacts = Array.from({ length: 200 }, (_, i) => ({
+    id: "T" + i, kind: "test" as const, text: "Check booking.",
+    evidence: Array.from({ length: 10 }, (_, j) => ({
+      requirementId: j < 7 ? "R1" : "Missing", quote: "No such passage.",
+    })),
+  }));
+  const view = compare({ ...example, previous: { ...example.previous, artifacts } });
+  const pages = issuePages(view);
+  const ordered = [...view.issues.values()].flatMap(items => [...items.values()]);
+  assert.equal(view.issueCount, 2000);
+  assert.equal(pages[0]?.first, 1);
+  assert.equal(pages.at(-1)?.last, 2000);
+  assert.deepEqual(pages.flatMap(p => p.groups.flatMap(group => group.items)), ordered);
+  for (const [index, page] of pages.entries()) {
+    const total = page.groups.flatMap(g => g.items).reduce((n, item) => n + item.citations.length, 0);
+    assert.ok(total > 0 && total <= 40);
+    assert.equal(page.last - page.first + 1, total);
+    if (index) assert.equal(page.first, pages[index - 1]!.last + 1);
+    for (const group of page.groups) {
+      assert.ok(group.items.every(item => item.citations.length === (group.id === "R1" ? 7 : 3)));
+    }
+  }
+});
+
+test("a requirement that fits on a single page starts a new page if space runs out", () => {
+  const artifacts = Array.from({ length: 5 }, (_, i) => ({
+    id: "T" + i, kind: "test" as const, text: "Example",
+    evidence: Array.from({ length: 10 }, (_, j) => ({ requirementId: j < 7 ? "R1" : "R2", quote: "Missing" })),
+  }));
+  const pages = issuePages(compare({ ...example, previous: { ...example.previous, artifacts } }));
+  assert.deepEqual(pages.map(p => [p.first, p.last, p.groups.map(g => g.id)]),
+    [[1, 35, ["R1"]], [36, 50, ["R2"]]]);
 });
 
 test("search covers both snapshots and the changed filter includes additions and removals", () => {

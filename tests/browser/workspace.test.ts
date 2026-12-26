@@ -71,6 +71,7 @@ test("desktop comparison shows only the exception, T2, and two separate historic
   const proposed = await page.locator(".proposed").boundingBox();
   assert.equal(previous?.y, proposed?.y);
   await button(page, /Existing issues 2/).click();
+  assert.equal(await page.getByRole("navigation", { name: "Issue pages" }).count(), 0);
   assert.match(await page.getByRole("article", { name: "T3" }).innerText(), /Quote mismatch/);
   assert.match(await page.getByRole("article", { name: "T4" }).innerText(), /Unknown requirement/);
   await button(page, "View rule").click();
@@ -93,6 +94,74 @@ test("a full-text fallback keeps both sources, evidence and decisions independen
   await decision(page).selectOption("Still valid");
   assert.equal(await page.locator(".mismatch").innerText(), "Quote mismatch");
   assert.match(await overall(page).innerText(), /Review complete/);
+  await noOverflow(page);
+});
+
+function issueFixture(count: number) {
+  const requirements = Array.from({ length: 100 }, (_, i) => ({ id: "R" + i, text: "Rule " + i }));
+  const artifacts = Array.from({ length: count }, (_, i) => ({
+    id: "T" + String(i).padStart(3, "0"), kind: "test", text: "Booking " + i,
+    evidence: Array.from({ length: 10 }, () => ({
+      requirementId: i === count - 1 ? "Missing" : "R" + Math.floor(i / 2), quote: "Missing passage " + i,
+    })),
+  }));
+  return { requirements, artifacts };
+}
+
+test("historical pages support keyboard navigation and complete exports despite filters", async t => {
+  const page = await open(t);
+  const previous = issueFixture(200);
+  const proposal = previous.requirements.map(r => ({ ...r, text: r.text + " revised" }));
+  await importComparison(page, previous, proposal);
+  await decision(page, "R0/T000").selectOption("Update needed");
+  await page.getByLabel("Search requirements").fill("Rule 1");
+  await button(page, "Existing issues 2000").click();
+  const pageNumber = page.getByLabel("Issue page", { exact: true });
+  const next = button(page, "Next issue page");
+  const back = button(page, "Previous issue page");
+  assert.equal(await back.getAttribute("aria-disabled"), "true");
+  assert.equal(await page.locator(".issues .evidence").count(), 40);
+  assert.equal(await page.locator(".issues article").count(), 4);
+  await next.press("Enter");
+  assert.match(await page.locator(".issue-pages").innerText(), /41–80 of 2000 issues/);
+  assert.ok(await next.evaluate(el => document.activeElement === el));
+  await back.press("Space");
+  assert.equal(await pageNumber.inputValue(), "0");
+  await pageNumber.selectOption({ label: "50 of 50" });
+  assert.equal(await next.getAttribute("aria-disabled"), "true");
+  assert.match(await page.locator(".issue-pages").innerText(), /1961–2000 of 2000 issues/);
+  const unknown = page.getByRole("article", { name: "T199" });
+  assert.equal(await unknown.getByText("Unknown requirement").count(), 10);
+  assert.equal(await unknown.locator("..").getByRole("button", { name: "View rule" }).count(), 0);
+  const report = (await download(page, false)).text;
+  const historical = report.split("## Existing citation issues")[1]!;
+  assert.equal(historical.match(/ · Citation \d+ · /g)?.length, 2000);
+  assert.match(historical, /T000.*Citation 1 · Quote mismatch/);
+  assert.match(historical, /T199.*Citation 10 · Unknown requirement/);
+  assert.match(report, /Update the test/);
+  const saved = JSON.parse((await download(page, true)).text);
+  assert.deepEqual(saved.input, { previous, nextRequirements: proposal });
+  assert.equal(saved.decisions[0].decision, "Update needed");
+  await button(page, "View rule").first().click();
+  assert.equal(await page.locator("h1").innerText(), "Requirement R98");
+});
+
+test("mobile issue pages reset on replacement and disappear for an empty history", async t => {
+  const page = await open(t, 320);
+  const previous = issueFixture(9);
+  await importComparison(page, previous, previous.requirements);
+  await button(page, "Existing issues 90").tap();
+  await button(page, "Next issue page").tap();
+  await noOverflow(page);
+  assert.match(await page.locator(".issue-pages").innerText(), /41–80/);
+  const replacement = issueFixture(6);
+  await importComparison(page, replacement, replacement.requirements);
+  await button(page, "Existing issues 60").tap();
+  assert.match(await page.locator(".issue-pages").innerText(), /1–40/);
+  await importComparison(page, issueFixture(0), replacement.requirements);
+  await button(page, "Existing issues 0").tap();
+  assert.match(await page.locator(".empty-links").innerText(), /No previous citation issues/);
+  assert.equal(await page.locator(".issue-pages").count(), 0);
   await noOverflow(page);
 });
 

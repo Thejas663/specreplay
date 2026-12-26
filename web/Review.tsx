@@ -1,6 +1,6 @@
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useMemo, useRef, useState } from "react";
 import {
-  ArrowRight, ChevronDown, CircleAlert, CircleCheck, Ellipsis, FilePenLine, FileText,
+  ArrowRight, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Ellipsis, FilePenLine, FileText,
   FlaskConical, History, Info, Link2, ListFilter, Pencil, Quote, RotateCcw, Trash2,
 } from "lucide-react";
 import { ActionMenu } from "./ActionMenu.tsx";
@@ -9,7 +9,7 @@ import { DecisionBadge, DecisionControls, type ReviewActions } from "./ReviewCon
 import { wordDiff, visibleSpaces } from "./diff.ts";
 import type { Edit } from "./input.ts";
 import { Status } from "./Requirements.tsx";
-import { quoteLabel, type Comparison, type LinkedArtifact, type Rule } from "./workspace.ts";
+import { issuePages, quoteLabel, type Comparison, type LinkedArtifact, type Rule } from "./workspace.ts";
 
 type Action = (kind: Edit["kind"]) => void;
 
@@ -136,22 +136,42 @@ export function Review({ rule, edit, actions }: { rule: Rule; edit: Action; acti
 }
 
 export function Issues({ comparison, select }: { comparison: Comparison; select: (id: string) => void }) {
+  const pages = useMemo(() => issuePages(comparison), [comparison]);
+  const [index, setIndex] = useState(0);
+  const page = pages[index];
+  const list = useRef<HTMLElement>(null);
+  function goTo(next: number) {
+    if (!pages[next]) return;
+    setIndex(next);
+    list.current?.scrollIntoView({ block: "start" });
+  }
   return (
-    <section className="issues">
+    <section className="issues" ref={list}>
       <h1>Existing issues</h1>
       <p>These citation problems were present in the previous trace. Edits to the proposal keep this record intact.</p>
       {!comparison.issueCount && <div className="empty-links"><CircleCheck />No previous citation issues.</div>}
-      {[...comparison.issues].map(([id, items]) => {
-        const rule = comparison.rules.find(r => r.id === id);
-        return <section key={id}>
+      {page && pages.length > 1 && <nav className="issue-pages row" aria-label="Issue pages">
+        <span role="status">{page.first}–{page.last} of {comparison.issueCount} issues</span>
+        <div className="pager">
+          <button className="icon" aria-label="Previous issue page" aria-disabled={index === 0}
+            onClick={() => goTo(index - 1)}><ChevronLeft /></button>
+          <select aria-label="Issue page" value={index} onChange={e => goTo(Number(e.target.value))}>
+            {pages.map((_, i) => <option key={i} value={i}>{i + 1} of {pages.length}</option>)}
+          </select>
+          <button className="icon" aria-label="Next issue page" aria-disabled={index === pages.length - 1}
+            onClick={() => goTo(index + 1)}><ChevronRight /></button>
+        </div>
+      </nav>}
+      {page?.groups.map(({ id, rule, items }) => (
+        <section key={id}>
           <div className="row section-title">
             <h2>Requirement <code>{id}</code></h2>
             {rule && <button className="link" onClick={() => select(id)}>View rule <ArrowRight /></button>}
           </div>
           {rule?.previous && <p className="original">{rule.previous}</p>}
-          {[...items.values()].map(item => <ArtifactRow key={item.artifact.id} item={item} historical />)}
-        </section>;
-      })}
+          {items.map(item => <ArtifactRow key={item.artifact.id} item={item} historical />)}
+        </section>
+      ))}
     </section>
   );
 }

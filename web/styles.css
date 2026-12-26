@@ -220,6 +220,14 @@ blockquote { font-size: 14px; color: #3c4752; border-left: 2px solid #b9c7ca; pa
 .hint { display: flex; gap: 8px; color: var(--muted); font-size: 13px; line-height: 1.6; margin-top: 17px; }
 .hint svg { width: 15px; margin-top: 2px; }
 .issues > p { color: var(--muted); margin-top: 9px; line-height: 1.65; }
+.issue-pages {
+  position: sticky; top: 0; z-index: 1; flex-wrap: wrap; gap: 8px; background: white;
+  padding: 12px 0; margin-top: 6px; border-bottom: 1px solid var(--line);
+  color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums;
+}
+.issue-pages select { background: white; padding: 5px 7px; border: 1px solid var(--edge); border-radius: 7px; }
+.issue-pages button[aria-disabled=true] { cursor: default; opacity: .45; }
+.issues button { scroll-margin-top: 90px; }
 .issues section { margin-top: 28px; }
 .issues .original { margin: -6px 0 14px; color: var(--muted); }
 .empty-links, .empty-review { text-align: center; color: var(--muted); padding: 40px 18px; line-height: 1.6; }
@@ -268,7 +276,7 @@ blockquote { font-size: 14px; color: #3c4752; border-left: 2px solid #b9c7ca; pa
   .toolbar { gap: 6px; }
   .toolbar button { min-height: 35px; padding-inline: 11px; gap: 6px; font-size: 12.5px; }
   .toolbar .reset { width: 35px; padding: 0; }
-  .toolbar .reset span, .pager, .search kbd { display: none; }
+  .toolbar .reset span, .tabs .pager, .search kbd { display: none; }
   .dataset { font-size: 12px; }
   .dataset svg { width: 15px; }
   .tabs nav { justify-content: space-between; width: 100%; gap: 12px; }
