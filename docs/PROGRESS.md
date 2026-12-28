@@ -189,8 +189,18 @@ The Chromium captures use the synthetic example. For the completed review, Playw
 | Desktop | [Original](screenshots/08a/before_desktop.png) | [Pending](screenshots/08a/initial_desktop.png) | [Update needed](screenshots/08a/completed_desktop.png) |
 | Mobile | [Original](screenshots/08a/before_mobile.png) | [Pending](screenshots/08a/initial_mobile.png) | [Update needed](screenshots/08a/completed_mobile.png) |
 
+## 08B · Production readiness · 2026-12-28
+
+- Reproduced the failure at `497834c` by serving the root build only at `/specreplay/`. Chromium received HTTP 200 for the document but remained on “Loading comparison…”. The script and stylesheet returned 404. Direct checks of the favicon and seven font references also returned 404.
+- In [`5afdb00`](https://github.com/Thejas663/specreplay/actions/runs/52291245301), [review progress](../web/ReviewControls.tsx) and [mobile styles](../web/controls.css) keep outstanding updates visible alongside completion. The [example question](../web/Review.tsx) distinguishes T2's refund expectation from R2's actual text. [Chromium regressions](../tests/browser/workspace.test.ts) cover the question and the count with T2 collapsed at 390 and 320 px.
+- In `6029f42`, added a [dedicated Vite configuration](../vite.pages.config.ts), npm commands, [metadata](../index.html), [artifact and browser checks](../tests/pages/site.test.ts) and [read-only CI steps](../.github/workflows/ci.yml). On the restricted server all ten asset references under `/specreplay/assets/` returned 200. Requests to `/` and all ten `/assets/` equivalents returned 404. Root development and the `dist/` build remain available.
+- Local Node 24.12.0 and [Ubuntu CI on Node 24.24.0](https://github.com/Thejas663/specreplay/actions/runs/52292129619) passed `npm run check` (both TypeScript checks and 103 tests), `npm run test:browser` (37), `npm run demo` (both stdio tools), `npm run build`, `npm run build:pages` and `npm run test:pages` (2). All 142 tests passed without skips. Both builds retain the two [Lucide warnings](DEPLOYMENT.md#known-limitations).
+- Exercised the actual Pages output on loopback in Chromium 151, Firefox 153 and WebKit 26.5 at 1440, 1024, 768, 390 and 320 px. All 15 combinations passed load, refresh, keyboard navigation, imports, decisions and notes, Markdown export, JSON confirmation and resume, the 24-to-12-hour edit, stale-decision clearing and reset. No horizontal overflow, console errors, unexpected external requests or network activity during local review and file handling were observed.
+- The 11 local output files totaled 614,533 bytes. The script used 368,088 bytes, CSS 26,028, seven Inter fonts 218,840, HTML 1,257 and the SVG 320. A Vite in-memory build matched the files byte for byte. Its module graph included the browser workspace, shared core, browser dependencies and only the synthetic cricket and tournament JSON inputs. Inspection found no Node built-ins, MCP server, CLI, credentials, machine paths, private files, source maps or research material. The npm package remains private.
+- Captured the [desktop workspace](screenshots/08b/initial_desktop.png), [mobile workspace](screenshots/08b/initial_mobile.png) and [mobile follow-up](screenshots/08b/follow_up_mobile.png) in Chromium on the local Pages path. [Draft PR #1](https://github.com/Thejas663/specreplay/pull/1) remains open and unmerged. GitHub reported Pages disabled. [Hosting and rollback](DEPLOYMENT.md) are planned. No deployment was attempted.
+
 ## Remaining milestones
 
-- [ ] **Next · Prompt 08B**. Not started.
+- [ ] **Next · Prompt 09A**. Not started.
 
 For each completed milestone record date, changed files, actual commands and results, blockers and the next prompt number.

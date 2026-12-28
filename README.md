@@ -8,7 +8,7 @@ Run the [CLI](docs/CLI.md) against local files, record decisions in the React wo
 
 [Draft PR #1](https://github.com/Thejas663/specreplay/pull/1) adds a tournament exception to a fictional cricket booking policy. The [GitHub requirement review](https://github.com/Thejas663/specreplay/actions/runs/51995651815) ran successfully. [Replaying the same merge](docs/PR_REVIEW.md#tournament-demonstration) flagged just one test, **T2**.
 
-T2 still quotes R2 exactly. But should a tournament booking receive a full refund when cancelled 24 hours before practice? The quote establishes a text match. A reviewer decides whether the expectation still holds.
+T2 still quotes R2 exactly. R2 describes cancellation timing and never promises a refund. T2 expects one. A reviewer needs to check which bookings the test covers and what evidence supports the refund.
 
 ## Quick start
 
@@ -58,14 +58,14 @@ npm run dev
 
 Open [the local workspace](http://127.0.0.1:5173/) or the loopback URL printed by Vite if that port is occupied. The browser processes your files locally without an MCP process or an upload. Save a review file before leaving the tab. Reloading opens a fresh example.
 
-![R2 adds a tournament exception. T2 still quotes R2 exactly and awaits a review decision.](docs/screenshots/08a/initial_desktop.png)
+![R2 adds a tournament exception. T2 still quotes R2 exactly. The reviewer must check whether the rule supports a refund.](docs/screenshots/08b/initial_desktop.png)
 
-[Mobile workspace](docs/screenshots/08a/initial_mobile.png) · [Completed review on desktop](docs/screenshots/08a/completed_desktop.png) · [Completed review on mobile](docs/screenshots/08a/completed_mobile.png) · [Sample Markdown report](examples/tournament-review.md)
+[Mobile workspace](docs/screenshots/08b/initial_mobile.png) · [Completed review with one update to make](docs/screenshots/08b/follow_up_mobile.png) · [Sample Markdown report](examples/tournament-review.md)
 
 ### Review a change
 
-1. The **Built-in example** opens [the cricket trace](examples/cricket.json) alongside [the tournament proposal](examples/tournament-requirements.json). R2 adds an exception outside T2's exact quote. Read **Why review?** beneath the quote and decide whether the refund expectation still applies. The example question and [PR #1](https://github.com/Thejas663/specreplay/pull/1) link stay out of imported and edited comparisons.
-2. In T2, set **Reviewer decision** to **Needs clarification**. Choose **Add note** and enter “Does the refund apply to tournament bookings?” The evidence status stays the same. Progress shows one reviewed pair and one unresolved question.
+1. The **Built-in example** opens [the cricket trace](examples/cricket.json) alongside [the tournament proposal](examples/tournament-requirements.json). R2 adds an exception outside T2's exact quote. Read **Why review?** beneath the quote and check whether R2 supports the expected outcome. The example question and [PR #1](https://github.com/Thejas663/specreplay/pull/1) link stay out of imported and edited comparisons.
+2. In T2, set **Reviewer decision** to **Needs clarification**. Choose **Add note** and enter “Which policy supports T2’s full refund expectation?” The evidence status stays the same. Progress shows one reviewed pair and one unresolved question.
 3. Select **Export → Export Markdown report** for a pull request. Choose **Export → Save review JSON** to keep a resumable copy. Check your downloads, then select **I saved the file**. To reopen it, use **Import JSON → Saved review**, choose the file and select **Resume review**.
 4. Edit R2, replace 24 with 12 and confirm **Apply and clear review**. T2 returns to **Pending**, the old note disappears and the quote now mismatches. **… → Restore original** removes the change from the queue. **Existing issues** still shows T3's previous mismatch and T4's missing R9.
 
@@ -121,13 +121,17 @@ npm run build
 ```sh
 npx playwright install chromium
 npm run test:browser
+npm run build:pages
+npm run test:pages
 ```
+
+The [GitHub Pages build](docs/DEPLOYMENT.md) targets `/specreplay/` and writes to `build/pages/`. The Pages tests serve those files on loopback with no root fallback. **Deployment is planned. GitHub Pages is disabled.**
 
 [SpecReplay CI](.github/workflows/ci.yml) runs these checks on Ubuntu for pushes and pull requests to `main`, with manual runs also available. [View GitHub Actions runs](https://github.com/Thejas663/specreplay/actions/workflows/ci.yml).
 
 The separate [PR workflow](.github/workflows/specreplay-review.yml) writes an advisory impact summary to GitHub Actions. It skips unchanged traces and fails on invalid comparisons.
 
-The suite includes 103 unit and integration tests and 36 Chromium tests, including imports from both CLI review commands. Git is required for the isolated revision fixtures. The build emits two Lucide directive warnings. See the [verification log](docs/PROGRESS.md) for clean installs and production browser checks, and [performance measurements](docs/PERFORMANCE.md) for large comparisons.
+The 142 tests include 103 unit and integration tests, 37 Chromium workspace tests and two Pages checks. Git is required for the isolated revision fixtures. Both builds emit two [Lucide directive warnings](docs/DEPLOYMENT.md#known-limitations). See the [verification log](docs/PROGRESS.md) for production browser checks and [performance measurements](docs/PERFORMANCE.md) for large comparisons.
 
 ### MCP demo
 
