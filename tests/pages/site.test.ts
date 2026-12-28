@@ -4,6 +4,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
 const root = new URL("../../build/pages/", import.meta.url);
@@ -21,6 +22,18 @@ test("the Pages artifact contains only the workspace document and browser assets
     assert.ok(asset.isFile() && types.has(extname(asset.name)), asset.name);
   }
   assert.deepEqual(new Set(assets.map(asset => extname(asset.name))), new Set(types.keys()));
+});
+
+test("Pages scripts exclude React development diagnostics and local source paths", async () => {
+  const checkout = fileURLToPath(new URL("../../", import.meta.url)).replaceAll("\\", "/");
+  const assets = new URL("assets/", root);
+  for (const name of await readdir(assets)) {
+    if (!name.endsWith(".js")) continue;
+    const script = await readFile(new URL(name, assets), "utf8");
+    // Use boolean assertions so a failed check never prints the bundle or a private path.
+    assert.ok(!script.includes("Download the React DevTools"), "React development build detected");
+    assert.ok(!script.replaceAll("\\\\", "/").includes(checkout), "Local checkout path detected");
+  }
 });
 
 test("Chromium loads and refreshes the production workspace with only /specreplay/ mounted", async t => {
