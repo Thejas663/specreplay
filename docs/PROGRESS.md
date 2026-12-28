@@ -215,8 +215,12 @@ The Chromium captures use the synthetic example. For the completed review, Playw
 - A clean Git archive on Node 24.12.0 passed `npm ci --ignore-scripts`, `npm run check` (103), `npm run demo` (both stdio tools), `npm run build`, `npm run build:pages`, `npm run test:browser` (37) and `npm run test:pages` (3). All 143 tests passed without skips. Both builds retain the two [Lucide warnings](DEPLOYMENT.md#known-limitations). Verified local startup, CLI audit, comparison, saved review creation and configuration output. Only documentation and images changed.
 - [Ubuntu CI](https://github.com/Thejas663/specreplay/actions/runs/52361017652) passed on `81117da`. The first rendered README check showed the desktop image shrinking to 324 px on phones. The clickable preview now pairs a [live capture at GitHub column width](assets/workspace.png) with the [mobile view](screenshots/09a/mobile.png).
 
+- Published the first [GitHub release](https://github.com/Thejas663/specreplay/releases/tag/v0.1.0) after a fresh archive and [Ubuntu CI](https://github.com/Thejas663/specreplay/actions/runs/52361523304) passed all six verification commands and 143 tests on [`6d76dba`](https://github.com/Thejas663/specreplay/commit/6d76dbab047c04190ed12b180cc3938e6554977f). The annotated `v0.1.0` tag resolves to that commit. Verified the published notes and downloaded the [806,729-byte MP4](https://github.com/Thejas663/specreplay/releases/download/v0.1.0/specreplay-demo.mp4) anonymously from the README. The file matched the original byte for byte and decoded in full.
+- Inspected the rendered GitHub README in signed-out Chromium at 1440 and 390 px. Both loaded the intended screenshot and CI badge without horizontal overflow. All 17 previous anchors remained available. Verified 25 distinct link destinations, including seven documentation fragments, and compared five public PNGs with the tagged files. The [demo PR](https://github.com/Thejas663/specreplay/pull/1) remained open and unmerged. Pages still served `e2f72ea` and the npm package remained private.
+- GitHub reported no custom social preview. An authenticated browser was unavailable for the upload. In repository **Settings → General → Social preview → Edit → Upload an image**, choose [social-preview.png](assets/social-preview.png) (132,106 bytes).
+
 ## Remaining milestones
 
-- [ ] **Prompt 09B**. Verify the release commit in Ubuntu CI before publishing `v0.1.0` and checking the public recording.
+Prompt 09B is complete apart from the manual social preview upload. No subsequent prompt has been assigned.
 
 For each completed milestone record date, changed files, actual commands and results, blockers and the next prompt number.
