@@ -171,10 +171,10 @@ At the end of 07A, the CLI supported local reviews only. It follows explicit evi
 - [Requirement Review](https://github.com/Thejas663/specreplay/actions/runs/51995651815) checked out the trusted base, fetched the merge, installed locked dependencies and ran **Review committed requirements**. The step succeeded with output directed to `GITHUB_STEP_SUMMARY`. The failure step was skipped.
 - Fetched `refs/pull/1/merge` and verified merge `fe51420e98a46abc78f5d7b3126e48c13d85cca1` had base `3773c71b60b585bda6c537fee844c18715bbccd1` and head `ad39e85cd68953f1fe07c51ed0a8e6456e875656` as parents. The workflow logs matched these revisions. Both base-to-head and base-to-merge `review:git` comparisons exited 0 and produced identical version 1 JSON.
 - The [local replay](PR_REVIEW.md#tournament-demonstration) found one pending pair, R2/T2, and zero affected specifications. T2 kept an exact quote. T3's mismatch and T4's unknown reference stayed historical. Semantic review is required. The production workspace in Chromium, Firefox and WebKit imported the merge review, exported a decision and note, then restored both on re-import.
-- GitHub's Markdown API rendered the reproduced report with all three tables. The public run page omitted the job summary and the authenticated API and logs did not return its body. Direct inspection of the published summary remains pending. No screenshot was added.
+- **Closed 2026-12-28.** The repository owner supplied an authentic screenshot of the published summary for [run 51995651815](https://github.com/Thejas663/specreplay/actions/runs/51995651815). Visual comparison with the independent CLI replay confirmed all three tables, both revision IDs, counts, before and after citation statuses, historical issues and the semantic review warning. Verification relied on the owner-supplied screenshot. The agent had no direct browser access to the published summary. The screenshot remains outside the repository.
 
 ## Remaining milestones
 
-- [ ] **Prompt 07C**. Compare the published summary of [run 51995651815](https://github.com/Thejas663/specreplay/actions/runs/51995651815) with the reproduced results. Prompt 08 has not started.
+- [ ] **Next · Prompt 08A**. Refine the workspace and clarify the first review.
 
 For each completed milestone record date, changed files, actual commands and results, blockers and the next prompt number.

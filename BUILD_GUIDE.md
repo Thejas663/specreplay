@@ -2,7 +2,7 @@
 
 Build a developer tool that answers one question after a requirement changes. Which generated tests and specifications should a reviewer revisit, and why?
 
-**Prompt 07C · Both live PR workflows passed.** The [verification log](docs/PROGRESS.md) records the remaining check of the published job summary. Keep the folder, package name and MCP server identifier stable.
+**Prompt 07C is complete. Prompt 08A is next.** The [verification log](docs/PROGRESS.md) records the live PR runs and the owner-supplied evidence. Keep the folder, package name and MCP server identifier stable.
 
 | Milestone | Ship when |
 | --- | --- |
@@ -16,7 +16,7 @@ Build a developer tool that answers one question after a requirement changes. Wh
 | 06C · Release candidate verification | Complete. The clean install, 92 tests, production browser workflows and both MCP connections passed. |
 | 07A · Local CLI | Complete. The CLI audits traces, compares requirements and prepares pending reviews for the browser. All 111 local tests passed. |
 | 07B · Automated requirement review | Implemented and verified locally with 128 passing tests. |
-| 07C · Live demonstration | Both workflows passed on [draft PR #1](https://github.com/Thejas663/specreplay/pull/1). Direct inspection of the published summary remains pending. |
+| 07C · Live demonstration | Complete. Both workflows passed on [draft PR #1](https://github.com/Thejas663/specreplay/pull/1). The owner's screenshot of the published summary matched the CLI replay. |
 
 The first usable product is 02–04. Keep raw study runs, model comparisons and scoring in the research workflow. The product can review exported inputs from either workflow.
 

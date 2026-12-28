@@ -60,7 +60,7 @@ The summary shows up to 10 changed, added or removed rules, 12 affected citation
 
 The run compared base `3773c71b60b5` with GitHub's proposed merge `fe51420e98a4`. Its second parent was the demo head `ad39e85cd689`. GitHub can regenerate the merge ref as `main` advances.
 
-The following Markdown was reproduced locally from those exact commits. GitHub's Markdown API rendered the three tables. The signed-out run page and authenticated job logs did not expose the published summary for direct comparison.
+The Markdown below comes from an independent CLI replay of those commits. Visual comparison with the repository owner's screenshot of the [published summary](https://github.com/Thejas663/specreplay/actions/runs/51995651815) confirmed all three tables, revision IDs, counts, citation statuses and the semantic review warning. The screenshot is not published here.
 
 ## SpecReplay · Human review required
 
