@@ -2,9 +2,14 @@
 
 SpecReplay shows which tests and specifications need review when a requirement changes, even if their quotations still match.
 
-**[Open live demo](https://thejas663.github.io/specreplay/)** · [38-second walkthrough (MP4)](https://github.com/Thejas663/specreplay/releases/download/v0.1.0/specreplay-demo.mp4) · [Example PR #1](https://github.com/Thejas663/specreplay/pull/1) · [![SpecReplay CI](https://github.com/Thejas663/specreplay/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Thejas663/specreplay/actions/workflows/ci.yml)
+**[Live demo](https://thejas663.github.io/specreplay/)** · [Video (38s, MP4)](https://github.com/Thejas663/specreplay/releases/download/v0.1.0/specreplay-demo.mp4) · [PR #1](https://github.com/Thejas663/specreplay/pull/1) [![SpecReplay CI](https://github.com/Thejas663/specreplay/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Thejas663/specreplay/actions/workflows/ci.yml)
 
-[![Watch the review of T2. The workspace highlights R2’s tournament exception alongside the matching quote and the unresolved refund question.](docs/screenshots/09a/desktop.png)](https://github.com/Thejas663/specreplay/releases/download/v0.1.0/specreplay-demo.mp4)
+<a href="https://github.com/Thejas663/specreplay/releases/download/v0.1.0/specreplay-demo.mp4">
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/screenshots/09a/mobile.png">
+    <img src="docs/assets/workspace.png" alt="Watch the review of T2. The workspace highlights R2’s tournament exception alongside the matching quote and the unresolved refund question.">
+  </picture>
+</a>
 
 ## See SpecReplay in action
 
