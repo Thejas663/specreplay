@@ -34,6 +34,7 @@
 .breakdown span { gap: 6px; }
 .breakdown svg { width: 15px; height: 15px; }
 .breakdown span:first-child { font-weight: 570; }
+.breakdown .follow-up { color: var(--red); font-weight: 570; }
 .breakdown span + span::before { content: ""; width: 3px; height: 3px; border-radius: 50%; background: #aeb7bf; margin-right: 7px; }
 .question, .stale { color: var(--amber); }
 .needs-review.valid { color: var(--accent); background: var(--selected); border-color: #b4e2d3; }
@@ -80,7 +81,7 @@
   .tally { flex: 1; }
   .tally progress { flex: 1; min-width: 32px; margin-left: 5px; }
   .breakdown { gap: 6px; }
-  .progress:has(progress[max="1"]) .breakdown span + span { display: none; }
+  .breakdown .pending-detail { display: none; }
   .artifact-heading { flex-wrap: wrap; }
   .decision { margin-top: 11px; padding-top: 11px; }
   .decision-row { gap: 6px 12px; align-items: flex-end; }

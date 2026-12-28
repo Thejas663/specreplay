@@ -106,7 +106,7 @@ function ArtifactRow({ item, historical, actions, ruleId, showExample }: Artifac
             <div>
               <p><strong>Why review?</strong> {reviewReason(ruleId, item)}</p>
               {showExample && pair === "R2/T2" && <p className="example-question">
-                <strong>Example question</strong> Does the full refund still apply to tournament bookings?
+                <strong>Example question</strong> Does R2 support T2’s refund expectation for tournament bookings?
               </p>}
             </div>
           </div>

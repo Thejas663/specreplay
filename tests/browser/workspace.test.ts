@@ -71,7 +71,10 @@ test("first visit links the built-in example to its PR and describes the decisio
   const why = page.locator(".review-context");
   assert.equal(await decision(page).getAttribute("aria-describedby"), await why.getAttribute("id"));
   assert.match(await why.innerText(), /R2 changed outside the quoted text.*Decide whether this test still applies/);
-  assert.match(await why.innerText(), /Example question.*Does the full refund still apply to tournament bookings\?/s);
+  assert.match(await why.innerText(), /Example question.*Does R2 support T2’s refund expectation for tournament bookings\?/s);
+  assert.doesNotMatch(await page.locator(".diff").innerText(), /refund/i);
+  assert.match(await page.locator(".artifact-body > p").innerText(), /Expect success and a full refund/);
+  assert.equal(await page.locator(".evidence .exact").innerText(), "Quote still matches");
   assert.equal(await decision(page).inputValue(), "Pending");
   await button(page, "Add note").click();
   assert.equal(await note(page).inputValue(), "");
@@ -137,6 +140,22 @@ test("a clarification is reviewed and unresolved while an update is separate fol
   await decision(page).selectOption("Still valid");
   assert.equal(await page.locator(".decision-feedback").count(), 0);
   assert.doesNotMatch(await overall(page).innerText(), /unresolved/);
+});
+
+test("mobile completion keeps the outstanding update visible even with T2 collapsed", async t => {
+  const page = await open(t, 390);
+  await decision(page).selectOption("Update needed");
+  await button(page, /T2 Test case Update needed/).click();
+  const progress = overall(page);
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    assert.ok(await progress.getByText("Review complete").isVisible());
+    assert.ok(await progress.getByText("1 update to make").isVisible());
+    await noOverflow(page);
+  }
+  await button(page, /T2 Test case Update needed/).click();
+  await decision(page).selectOption("Still valid");
+  assert.equal(await progress.getByText("1 update to make").count(), 0);
 });
 
 test("keyboard users can skip to the review and recover from a type filter with no matches", async t => {

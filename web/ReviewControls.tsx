@@ -60,12 +60,12 @@ export function ReviewProgress({ review }: { review: ReviewState }) {
         {unresolved ? <span className="question"><CircleAlert />{unresolved} unresolved</span>
           : <span className="exact"><CircleCheck />Review complete</span>}
         {total === 1 ? <>
-          {!!pending && <span>1 pending decision</span>}
-          {!!updates && <span>1 update to make</span>}
+          {!!pending && <span className="pending-detail">1 pending decision</span>}
+          {!!updates && <span className="follow-up">1 update to make</span>}
           {!!clarification && <span>1 clarification needed</span>}
         </> : <>
           <span>{pending} pending</span>
-          <span>{updates} {updates === 1 ? "update" : "updates"}</span>
+          <span className={updates ? "follow-up" : ""}>{updates} {updates === 1 ? "update" : "updates"}</span>
           <span>{clarification} {clarification === 1 ? "clarification" : "clarifications"}</span>
         </>}
       </div>}
