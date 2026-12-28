@@ -48,8 +48,14 @@ jobs:
       - name: Build production workspace
         run: npm run build
 
+      - name: Build workspace for the Pages project path
+        run: npm run build:pages
+
       - name: Install Chromium and Linux dependencies
         run: npx playwright install --with-deps chromium
 
       - name: Run browser regression tests
         run: npm run test:browser
+
+      - name: Verify production assets and refresh under /specreplay/
+        run: npm run test:pages
