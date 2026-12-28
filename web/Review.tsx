@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useRef, useState } from "react";
+import { Fragment, useId, useMemo, useRef, useState } from "react";
 import {
   ArrowRight, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Ellipsis, FilePenLine, FileText,
   FlaskConical, History, Info, Link2, ListFilter, Pencil, Quote, RotateCcw, Trash2,
@@ -11,7 +11,7 @@ import { DecisionBadge, DecisionControls, type ReviewActions } from "./ReviewCon
 import { wordDiff, visibleSpaces } from "./diff.ts";
 import type { Edit } from "./input.ts";
 import { Status } from "./Requirements.tsx";
-import { issuePages, quoteLabel } from "./workspace.ts";
+import { issuePages, quoteLabel, reviewReason } from "./workspace.ts";
 
 type Action = (kind: Edit["kind"]) => void;
 
@@ -21,7 +21,9 @@ function RuleActions({ rule, edit }: { rule: Rule; edit: Action }) {
   }
   return (
     <div className="rule-actions">
-      <button onClick={dialogTrigger(() => edit("edit"))}><Pencil />Edit</button>
+      <button className="edit-rule" aria-label="Edit" title="Edit" onClick={dialogTrigger(() => edit("edit"))}>
+        <Pencil /><span>Edit</span>
+      </button>
       <ActionMenu className="icon" label="More requirement actions" trigger={<Ellipsis />}>
         {rule.change === "changed" && <button onClick={() => edit("restore")}><RotateCcw />Restore original</button>}
         <button className="remove" onClick={() => edit("remove")}><Trash2 />Remove from proposal</button>
@@ -65,16 +67,17 @@ function Diff({ rule }: { rule: Rule }) {
 }
 
 type ArtifactProps = { item: LinkedArtifact } & (
-  { historical: true; actions?: never; ruleId?: never } |
-  { historical?: false; actions: ReviewActions; ruleId: string }
+  { historical: true; actions?: never; ruleId?: never; showExample?: never } |
+  { historical?: false; actions: ReviewActions; ruleId: string; showExample: boolean }
 );
 
-function ArtifactRow({ item, historical, actions, ruleId }: ArtifactProps) {
+function ArtifactRow({ item, historical, actions, ruleId, showExample }: ArtifactProps) {
   const { artifact, citations, needsReview } = item;
   const pair = !historical && needsReview ? pairKey(ruleId, artifact.id) : null;
   const test = artifact.kind === "test";
   const Icon = test ? FlaskConical : FileText;
   const [expanded, setExpanded] = useState(true);
+  const reasonId = useId();
   return (
     <article className="artifact panel" aria-label={artifact.id}>
       <button className={`artifact-heading${artifact.id.length > 12 ? " long-id" : ""}`}
@@ -97,18 +100,34 @@ function ArtifactRow({ item, historical, actions, ruleId }: ArtifactProps) {
             <blockquote>{citation.quote}</blockquote>
           </div>;
         })}
-        {pair && actions && <DecisionControls actions={actions} pair={pair} />}
+        {pair && actions && <>
+          <div className="review-context" id={reasonId}>
+            <Info aria-hidden="true" />
+            <div>
+              <p><strong>Why review?</strong> {reviewReason(ruleId, item)}</p>
+              {showExample && pair === "R2/T2" && <p className="example-question">
+                <strong>Example question</strong> Does the full refund still apply to tournament bookings?
+              </p>}
+            </div>
+          </div>
+          <DecisionControls actions={actions} pair={pair} reasonId={reasonId} />
+        </>}
       </div>}
     </article>
   );
 }
 
-export function Review({ rule, edit, actions }: { rule: Rule; edit: Action; actions: ReviewActions }) {
+interface ReviewProps {
+  rule: Rule;
+  edit: Action;
+  actions: ReviewActions;
+  showExample: boolean;
+}
+
+export function Review({ rule, edit, actions, showExample }: ReviewProps) {
   const [kind, setKind] = useState("all");
+  const filter = useRef<HTMLSelectElement>(null);
   const items = rule.links.filter(link => kind === "all" || link.artifact.kind === kind);
-  const affected = rule.links.filter(link => link.needsReview);
-  const survives = affected.some(link => link.citations.some(c =>
-    c.previousStatus === "exact_quote" && c.nextStatus === "exact_quote"));
   return (
     <>
       <div className="rule-header row">
@@ -120,18 +139,22 @@ export function Review({ rule, edit, actions }: { rule: Rule; edit: Action; acti
         <div className="row section-title">
           <h2>Linked artifacts <span className="count">{items.length}</span></h2>
           {!!rule.links.length && <label className="type-filter">
-            <ListFilter /><select value={kind} aria-label="Filter artifact type" onChange={e => setKind(e.target.value)}>
+            <ListFilter /><select ref={filter} value={kind} aria-label="Filter artifact type" onChange={e => setKind(e.target.value)}>
               <option value="all">All types</option><option value="test">Tests</option><option value="spec">Specs</option>
             </select><ChevronDown />
           </label>}
         </div>
-        {items.map(item => <ArtifactRow item={item} actions={actions} ruleId={rule.id} key={item.artifact.id} />)}
+        {items.map(item => <ArtifactRow item={item} actions={actions} ruleId={rule.id}
+          showExample={showExample} key={item.artifact.id} />)}
         {!items.length && <div className="empty-links"><Link2 />
-          {rule.links.length ? "No linked artifacts of this type." : "No tests or specifications cite this requirement."}
+          {rule.links.length ? <>
+            <p>No linked artifacts of this type.</p>
+            <button className="link" onClick={() => { setKind("all"); filter.current?.focus(); }}>Show all types</button>
+          </> : <>
+            <p>No tests or specifications cite this requirement.</p>
+            {rule.change !== "unchanged" && <p>Check for missing links before assuming the change has no impact.</p>}
+          </>}
         </div>}
-        {!!items.length && !!affected.length && <p className="hint"><Info />{survives
-          ? "A matching quote only confirms the text. Check whether the change affects the expected behavior."
-          : "Review linked artifacts against the proposal before deciding whether to update them."}</p>}
       </section>
     </>
   );

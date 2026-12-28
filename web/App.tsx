@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ChevronLeft, ChevronRight, CircleAlert, Folder, GitCompareArrows, PanelLeft, RotateCcw, Upload, X,
+  ArrowUpRight, ChevronLeft, ChevronRight, CircleAlert, Folder, GitCompareArrows, PanelLeft, RotateCcw, Upload, X,
 } from "lucide-react";
 import previous from "../examples/cricket.json";
 import nextRequirements from "../examples/tournament-requirements.json";
@@ -23,6 +23,8 @@ type FileState = { review: ReviewState; status: "clean" | "requested" };
 export function App() {
   const [review, setReview] = useState(() => startReview(example, exampleName));
   const { input, comparison, name: dataset } = review;
+  // Only initial load and Reset use this object. Imports and edits always have their own inputs.
+  const builtIn = input === example;
   // Edits create a new immutable review. An older export can only confirm its own snapshot.
   const [file, setFile] = useState<FileState | undefined>({ review, status: "clean" });
   const fileStatus = file?.review === review ? file.status : "unsaved";
@@ -135,15 +137,23 @@ export function App() {
 
   return (
     <>
+      <button className="skip-link" onClick={() => pane.current?.focus()}>Skip to review</button>
       <header className="topbar">
         <div className="brand"><img src={mark} alt="" />SpecReplay</div>
         <button className="mobile-list" ref={drawerButton} onClick={dialogTrigger(() => setOverlay("drawer"))}>
           <PanelLeft />Requirements
         </button>
-        <div className="dataset"><Folder /><span title={dataset}>{dataset}</span></div>
+        <div className="dataset">
+          <Folder /><span title={dataset}>{dataset}</span>
+          {builtIn && <div className="example-label">
+            Built-in example
+            <a href="https://github.com/Thejas663/specreplay/pull/1" target="_blank" rel="noopener noreferrer"
+              aria-label="View demo PR #1 on GitHub (opens in a new tab)">PR #1 <ArrowUpRight /></a>
+          </div>}
+        </div>
         <div className="toolbar">
           <button className="plain reset" aria-label="Reset example" title="Reset example"
-            onClick={protect || input !== example ? dialogTrigger(() => setOverlay("reset")) : reset}>
+            onClick={protect || !builtIn ? dialogTrigger(() => setOverlay("reset")) : reset}>
             <RotateCcw /><span>Reset example</span>
           </button>
           <button className="import" aria-label="Import JSON" title="Import JSON" onClick={dialogTrigger(() => setOverlay("import"))}>
@@ -182,7 +192,8 @@ export function App() {
           <div className="content detail">
             <ReviewProgress review={review} />
             {issues ? <Issues comparison={comparison} select={id => { unfilter(); select(id); }} />
-              : rule ? <Review key={revision + ":" + rule.id} rule={rule} edit={setOverlay} actions={{ review, decide: record }} />
+              : rule ? <Review key={revision + ":" + rule.id} rule={rule} edit={setOverlay}
+                showExample={builtIn && !review.records.size} actions={{ review, decide: record }} />
               : <div className="empty-review"><GitCompareArrows /><h1>{query ? "No matches" : "No requirement changes"}</h1>
                 <p>{query ? "Try a different ID or phrase." : "The proposal matches the previous requirements."}</p>
                 <button onClick={unfilter}>Show all requirements</button></div>}

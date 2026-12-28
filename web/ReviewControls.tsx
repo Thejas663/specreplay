@@ -1,4 +1,4 @@
-import { useRef, useState, type RefObject } from "react";
+import { useId, useRef, useState, type RefObject } from "react";
 import {
   ChevronDown, CircleAlert, CircleCheck, CircleHelp, ClipboardCheck, Download, FileJson,
   FilePenLine, FileText, MessageSquarePlus, RotateCcw, UserRound,
@@ -50,17 +50,24 @@ export function ExportMenu({ review, notify, requested, triggerRef }: ExportProp
 export function ReviewProgress({ review }: { review: ReviewState }) {
   const { total, reviewed, pending, updates, clarification, unresolved } = progress(review);
   return (
-    <section className="progress" aria-label="Overall review progress" aria-live="polite">
+    <section className="progress" aria-label="Overall review progress" aria-live="polite" aria-atomic="true"
+      aria-description="Each pair with a decision counts as reviewed. Pending pairs and open questions are unresolved.">
       <div className="tally"><ClipboardCheck />
-        {total ? <><strong>{reviewed} of {total}</strong> {total === 1 ? "pair" : "pairs"} reviewed</> : "No affected pairs"}
+        {total ? <><strong>{reviewed} of {total}</strong> reviewed</> : "No affected pairs"}
         {total > 0 && <progress max={total} value={reviewed} aria-label="Reviewed pairs in this review" />}
-        {unresolved > 0 && <span className="question">{unresolved} unresolved</span>}
-        {total > 0 && !unresolved && <span className="exact"><CircleCheck />Review complete</span>}
       </div>
       {total > 0 && <div className="breakdown">
-        <span>{pending} pending</span>
-        <span>{updates} {updates === 1 ? "update" : "updates"}</span>
-        <span className={clarification ? "question" : ""}>{clarification} {clarification === 1 ? "clarification" : "clarifications"}</span>
+        {unresolved ? <span className="question"><CircleAlert />{unresolved} unresolved</span>
+          : <span className="exact"><CircleCheck />Review complete</span>}
+        {total === 1 ? <>
+          {!!pending && <span>1 pending decision</span>}
+          {!!updates && <span>1 update to make</span>}
+          {!!clarification && <span>1 clarification needed</span>}
+        </> : <>
+          <span>{pending} pending</span>
+          <span>{updates} {updates === 1 ? "update" : "updates"}</span>
+          <span>{clarification} {clarification === 1 ? "clarification" : "clarifications"}</span>
+        </>}
       </div>}
     </section>
   );
@@ -83,12 +90,15 @@ export interface ReviewActions {
   decide: (key: string, value: Decision) => void;
 }
 
-export function DecisionControls({ actions, pair }: { actions: ReviewActions; pair: string }) {
+export function DecisionControls({ actions, pair, reasonId }: { actions: ReviewActions; pair: string; reasonId: string }) {
   const value = actions.review.records.get(pair) ?? pending;
   const { decision, note } = value;
   const [showNote, setShowNote] = useState(!!note);
   const [confirm, setConfirm] = useState(false);
   const select = useRef<HTMLSelectElement>(null);
+  const feedbackId = useId();
+  const feedback = decision === "Needs clarification" ? "This decision counts as reviewed. The question remains unresolved."
+    : decision === "Update needed" ? "Reviewed. The Markdown report lists this update as follow-up work." : "";
   const showClear = decision !== "Pending" || !!note;
 
   function clear() {
@@ -107,6 +117,7 @@ export function DecisionControls({ actions, pair }: { actions: ReviewActions; pa
         <label><UserRound />Reviewer decision
           <span className="choice">
             <select ref={select} aria-label={`Reviewer decision for ${pair}`} value={decision}
+              aria-describedby={feedback ? `${reasonId} ${feedbackId}` : reasonId}
               onChange={e => actions.decide(pair, { note, decision: choices[e.target.selectedIndex]! })}>
               {choices.map(choice => <option key={choice}>{choice}</option>)}
             </select>
@@ -120,6 +131,7 @@ export function DecisionControls({ actions, pair }: { actions: ReviewActions; pa
             onClick={dialogTrigger(() => setConfirm(true))}><RotateCcw />Clear</button>}
         </div>
       </div>
+      {feedback && <p className="decision-feedback" id={feedbackId}>{feedback}</p>}
       {showNote && <label className="review-note">
         <span>Reviewer note<small>{note.length} / {noteLimit}</small></span>
         <textarea rows={2} value={note} maxLength={noteLimit} aria-label={`Reviewer note for ${pair}`}

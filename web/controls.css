@@ -12,16 +12,15 @@
   .announcer:not(:empty) { left: 16px; transform: none; max-width: calc(var(--side) - 32px); line-height: 1.5; }
 }
 
-.detail { padding-top: 0; }
 .progress, .tally, .breakdown, .breakdown span {
   display: flex; align-items: center;
 }
 .progress {
-  flex-wrap: wrap; justify-content: space-between; gap: 10px 18px; padding: 16px 0;
-  margin-bottom: 24px; border-bottom: 1px solid var(--line); color: var(--muted);
+  flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; padding: 14px 0;
+  margin-bottom: 21px; border-bottom: 1px solid var(--line); color: var(--muted);
   font-size: 13px; font-weight: 470; font-variant-numeric: tabular-nums;
 }
-.tally { gap: 4px; }
+.tally { gap: 4px; white-space: nowrap; }
 .tally svg { margin-right: 5px; color: var(--accent); }
 .tally strong { font-weight: 640; color: #273138; }
 .tally progress {
@@ -33,13 +32,14 @@
 .tally progress::-moz-progress-bar { background-color: var(--accent); }
 .breakdown { flex-wrap: wrap; gap: 8px 13px; }
 .breakdown span { gap: 6px; }
-.tally span { display: inline-flex; align-items: center; gap: 5px; margin-left: 10px; }
-.tally span svg { width: 15px; margin-right: 0; }
+.breakdown svg { width: 15px; height: 15px; }
+.breakdown span:first-child { font-weight: 570; }
 .breakdown span + span::before { content: ""; width: 3px; height: 3px; border-radius: 50%; background: #aeb7bf; margin-right: 7px; }
 .question, .stale { color: var(--amber); }
 .needs-review.valid { color: var(--accent); background: var(--selected); border-color: #b4e2d3; }
 .needs-review.update { color: var(--red); background: #fff2f0; border-color: #f3ceca; }
-.decision { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 15px; }
+.decision { border-top: 1px solid var(--line); margin-top: 15px; padding-top: 14px; }
+.decision-feedback { margin-top: 8px; font-size: 13px; line-height: 1.5; color: var(--muted); }
 .decision-row, .decision-row label, .note-actions, .review-note > span, .stale {
   display: flex; align-items: center; gap: 8px;
 }
@@ -50,9 +50,9 @@
 .choice { position: relative; margin-left: 6px; }
 .choice select {
   appearance: none; border-radius: 7px; padding: 0 31px 0 11px; height: 35px; width: 100%;
-  border: 1px solid var(--edge); background: white; box-shadow: 0 1px 2px #16243509; color: #20262b;
+  border: 1px solid #a9b8bf; background: white; box-shadow: 0 1px 2px #16243509; color: #20262b;
 }
-.choice select:hover, .review-note textarea:hover { border-color: #adb7bf; }
+.choice select:hover, .review-note textarea:hover { border-color: var(--accent); }
 .choice svg { position: absolute; pointer-events: none; top: calc(50% - 8px); right: 9px; }
 .note-actions { margin-left: auto; }
 .note-actions button { padding-inline: 6px; gap: 6px; }
@@ -65,14 +65,6 @@
 }
 .stale { color: var(--amber); font-size: 13px; margin-bottom: 12px; line-height: 1.6; align-items: flex-start; }
 .stale svg { margin-top: 2px; }
-@media (min-width: 621px) {
-  .diff { margin-top: 17px; }
-  .diff p { min-height: 110px; padding-block: 18px; }
-  .diff h2 { height: 42px; }
-  .linked { margin-top: 25px; }
-  .section-title { margin-bottom: 12px; }
-  .artifact-body { padding-bottom: 17px; }
-}
 @media (max-width: 1080px) {
   .progress { font-size: 12.5px; }
   .breakdown { gap: 8px; }
@@ -84,27 +76,28 @@
   .toolbar .import { width: 35px; padding: 0; }
   .import span, .toolbar .primary svg:first-child { display: none; }
   .toolbar .options button { min-height: 41px; }
-  .progress { padding: 12px 0; gap: 8px; margin-bottom: 17px; font-size: 12px; }
-  .tally { flex: 1 0 100%; }
-  .tally progress { flex: 1; min-width: 12px; margin-left: 5px; }
-  .tally span { margin-left: 5px; }
-  .breakdown { width: 100%; gap: 6px; }
+  .progress { padding: 11px 0; gap: 8px 12px; margin-bottom: 13px; font-size: 12px; }
+  .tally { flex: 1; }
+  .tally progress { flex: 1; min-width: 32px; margin-left: 5px; }
+  .breakdown { gap: 6px; }
+  .progress:has(progress[max="1"]) .breakdown span + span { display: none; }
   .artifact-heading { flex-wrap: wrap; }
-  .decision { margin-top: 14px; padding-top: 12px; }
-  .decision-row { gap: 6px; }
-  .decision-row label { width: 100%; gap: 5px; font-size: 12px; }
-  .choice { margin-left: auto; }
-  .choice select { padding-left: 9px; height: 37px; }
-  .note-actions button { min-height: 32px; font-size: 12.5px; }
-  .review-note { margin-top: 6px; }
+  .decision { margin-top: 11px; padding-top: 11px; }
+  .decision-row { gap: 6px 12px; align-items: flex-end; }
+  .decision-row label { flex: 1 0 158px; gap: 6px; font-size: 12.5px; }
+  .decision-row label > svg { display: none; }
+  .choice { flex: 1 0 100%; margin: 0; }
+  .choice select { padding-left: 9px; height: 38px; font-size: 13px; }
+  .note-actions { gap: 4px; }
+  .note-actions button { min-height: 38px; font-size: 12.5px; }
+  .review-note { margin-top: 9px; }
   .review-note textarea { font-size: 16px; padding: 9px 10px; }
 }
 @media (max-width: 385px) {
-  .decision-row label > svg { display: none; }
   .toolbar .primary svg { display: none; }
   .topbar { column-gap: 5px; }
   .artifact-heading .kind { flex: 1; white-space: normal; }
   .artifact-heading.long-id .kind { flex-basis: auto; }
-  .breakdown, .tally { font-size: 11px; gap: 4px; }
+  .breakdown, .tally { gap: 4px; }
   .fields .segmented button { white-space: normal; }
 }

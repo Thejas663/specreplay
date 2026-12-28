@@ -61,3 +61,29 @@ export function quoteLabel({ previousStatus, nextStatus }: Citation, historical 
   if (nextStatus === "quote_mismatch") return "Quote mismatch";
   return previousStatus === "exact_quote" ? "Quote still matches" : "Quote now matches";
 }
+
+// Explain only this pair's evidence. Other artifacts may have different citation outcomes.
+export function reviewReason(id: string, { artifact, citations, needsReview }: LinkedArtifact) {
+  if (!needsReview) return;
+  const subject = artifact.kind === "test" ? "test" : "specification";
+  const count = citations.length;
+  if (citations[0]?.nextStatus === "unknown_requirement") {
+    return `The proposal removes ${id}. Decide whether to keep, revise or retire this ${subject}.`;
+  }
+  const exact = citations.filter(c => c.nextStatus === "exact_quote").length;
+  const wasExact = citations.filter(c => c.previousStatus === "exact_quote").length;
+  if (exact > 0 && exact < count) {
+    return `The proposal matches ${exact} of ${count} quotes. Check each citation before deciding whether this ${subject} still applies.`;
+  }
+  if (!exact) {
+    const reason = !wasExact ? `Neither version of ${id} contains the quoted text.`
+      : wasExact === count ? `${id} no longer contains the quoted text.`
+      : `None of the quotes match the proposal. Some already differed from ${id}.`;
+    return `${reason} Check the evidence and the ${subject}'s expected behavior.`;
+  }
+  if (wasExact < count) {
+    const reason = count === 1 ? `The quote now matches ${id}.` : `All quotes now match ${id}, including earlier mismatches.`;
+    return `${reason} Check whether the revised rule supports this ${subject}.`;
+  }
+  return `${id} changed outside the quoted text. Decide whether this ${subject} still applies.`;
+}

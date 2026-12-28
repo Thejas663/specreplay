@@ -4,13 +4,51 @@ import test from "node:test";
 import { visibleSpaces, wordDiff } from "../web/diff.ts";
 import { applyEdit, editText, importPair, readJson } from "../web/input.ts";
 import { compare, type Snapshots } from "../src/comparison.ts";
-import { filterRules, issuePages, quoteLabel, selectRule } from "../web/workspace.ts";
+import { filterRules, issuePages, quoteLabel, reviewReason, selectRule } from "../web/workspace.ts";
 
 const file = (data: unknown) => new File([JSON.stringify(data)], "data.json");
 const original = await readFile(new URL("../examples/cricket.json", import.meta.url), "utf8");
 const tournament = await readFile(new URL("../examples/tournament-requirements.json", import.meta.url), "utf8");
 const trace = new File([original], "cricket.json");
 const example = await importPair(trace, new File([tournament], "proposal.json"));
+
+function reason(quotes: string[], next: string | null = "Open on Tuesday.", kind: "spec" | "test" = "test") {
+  const id = "R7";
+  const view = compare({
+    previous: {
+      requirements: [{ id, text: "Open on Monday." }],
+      artifacts: [{ id: "A", kind, text: "Check opening hours.",
+        evidence: quotes.map(quote => ({ requirementId: id, quote })) }],
+    },
+    nextRequirements: next === null ? [] : [{ id, text: next }],
+  });
+  return reviewReason(id, view.rules[0]!.links[0]!);
+}
+
+test("only affected pairs get guidance, even when their quotes survive", () => {
+  assert.equal(reason(["Open"], "Open on Monday."), undefined);
+  assert.match(reason(["Open", "Open"])!, /R7 changed outside the quoted text.*this test/);
+});
+
+test("new and pre-existing mismatches explain different evidence histories", () => {
+  assert.match(reason(["Monday"])!, /R7 no longer contains/);
+  assert.match(reason(["Closed"])!, /Neither version of R7/);
+  assert.match(reason(["Monday", "Closed"])!, /None of the quotes match.*Some already differed/);
+});
+
+test("repaired citations still ask for a human check", () => {
+  assert.match(reason(["Tuesday"])!, /now matches R7.*supports this test/);
+  assert.match(reason(["Open", "Tuesday"])!, /All quotes now match.*earlier mismatches/);
+});
+
+test("mixed quotes are counted per artifact without implying a decision", () => {
+  assert.match(reason(["Open", "Monday", "Tuesday"], "Open on Tuesday.", "spec")!,
+    /matches 2 of 3 quotes.*each citation.*specification/);
+});
+
+test("removal guidance applies even if the original quote was already mismatched", () => {
+  assert.match(reason(["Closed"], null, "spec")!, /removes R7.*retire this specification/);
+});
 
 test("the initial selection, distinct count and surviving citation come from the fixture pair", () => {
   const view = compare(example);

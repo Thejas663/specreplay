@@ -51,7 +51,7 @@ function button(page: Page, name: string | RegExp) {
 }
 
 async function noOverflow(page: Page) {
-  const overflow = await page.locator("body, main, .topbar, .save-confirmation, .tabs, .diff, .detail, .artifact, dialog[open]").evaluateAll(
+  const overflow = await page.locator("body, main, .topbar, .save-confirmation, .tabs, .diff, .detail, .artifact, .progress, .review-context, .decision, dialog[open]").evaluateAll(
     elements => elements.filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.className || el.tagName)
   );
   assert.deepEqual(overflow, []);
@@ -61,6 +61,120 @@ async function apply(page: Page) {
   await button(page, "Apply").click();
   await page.getByRole("dialog").waitFor({ state: "hidden" });
 }
+
+test("first visit links the built-in example to its PR and describes the decision without entering an answer", async t => {
+  const page = await open(t);
+  const link = page.getByRole("link", { name: /demo PR #1 on GitHub/ });
+  assert.equal(await link.getAttribute("href"), "https://github.com/Thejas663/specreplay/pull/1");
+  assert.equal(await link.getAttribute("rel"), "noopener noreferrer");
+  assert.match(await page.locator(".dataset").innerText(), /Built-in example/);
+  const why = page.locator(".review-context");
+  assert.equal(await decision(page).getAttribute("aria-describedby"), await why.getAttribute("id"));
+  assert.match(await why.innerText(), /R2 changed outside the quoted text.*Decide whether this test still applies/);
+  assert.match(await why.innerText(), /Example question.*Does the full refund still apply to tournament bookings\?/s);
+  assert.equal(await decision(page).inputValue(), "Pending");
+  await button(page, "Add note").click();
+  assert.equal(await note(page).inputValue(), "");
+  const file = await download(page, true, "cricket-net-bookings");
+  assert.deepEqual(JSON.parse(file.text).decisions, []);
+  await resume(page, file.path);
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  assert.equal(await page.locator(".example-label, .example-question").count(), 0);
+  assert.equal(await page.locator(".review-context").count(), 1);
+});
+
+test("edits replace the example guidance even when the original proposal is typed back", async t => {
+  const page = await open(t, 390);
+  for (const text of [twelve, tournament.requirements[1]!.text]) {
+    await button(page, "Edit").click();
+    await page.getByLabel(/Proposed text/).fill(text);
+    await apply(page);
+    assert.equal(await page.locator(".example-label, .example-question").count(), 0);
+    assert.match(await page.locator(".review-context").innerText(), text === twelve ? /no longer contains/ : /changed outside/);
+  }
+  await button(page, "More requirement actions").click();
+  await button(page, "Remove from proposal").click();
+  await apply(page);
+  assert.match(await page.locator(".review-context").innerText(), /removes R2/);
+  await button(page, "Reset example").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Reset example" }).click();
+  assert.equal(await page.locator(".example-question").count(), 1);
+});
+
+test("identical imports stay distinct from the example and mixed guidance follows each visible artifact", async t => {
+  const page = await open(t);
+  await importComparison(page, cricket, tournament.requirements);
+  assert.equal(await page.locator(".example-label, .example-question").count(), 0);
+  const citations = (quotes: string[]) => quotes.map(quote => ({ requirementId: "R2", quote }));
+  await importComparison(page, {
+    requirements: [{ id: "R2", text: "Open on Monday" }],
+    artifacts: [
+      { kind: "test", id: "T2", text: "Check day.", evidence: citations(["Open", "Monday"]) },
+      { kind: "spec", id: "S2", text: "Weekdays.", evidence: citations(["Open"]) },
+    ],
+  }, [{ id: "R2", text: "Open on Tuesday" }]);
+  const why = page.locator(".review-context");
+  assert.equal(await why.count(), 2);
+  assert.match(await page.getByRole("article", { name: "T2" }).innerText(), /matches 1 of 2 quotes/);
+  assert.match(await page.getByRole("article", { name: "S2" }).innerText(), /changed outside.*specification/);
+  await page.getByLabel("Filter artifact type").selectOption("test");
+  assert.match(await why.innerText(), /matches 1 of 2 quotes/);
+  await button(page, "Existing issues 0").click();
+  assert.equal(await why.count(), 0);
+  assert.match(await page.locator(".empty-links").innerText(), /No previous citation issues/);
+});
+
+test("a clarification is reviewed and unresolved while an update is separate follow-up", async t => {
+  const page = await open(t);
+  await decision(page).selectOption("Needs clarification");
+  assert.match(await overall(page).innerText(), /1 of 1.*reviewed.*1 unresolved.*1 clarification needed/s);
+  assert.match(await page.locator(".decision-feedback").innerText(), /counts as reviewed.*remains unresolved/);
+  assert.equal(await page.locator(".example-question").count(), 0);
+  assert.equal(await note(page).count(), 0);
+  await decision(page).selectOption("Update needed");
+  assert.match(await overall(page).innerText(), /Review complete.*1 update to make/s);
+  assert.match(await page.locator(".decision-feedback").innerText(), /follow-up work/);
+  await decision(page).selectOption("Still valid");
+  assert.equal(await page.locator(".decision-feedback").count(), 0);
+  assert.doesNotMatch(await overall(page).innerText(), /unresolved/);
+});
+
+test("keyboard users can skip to the review and recover from a type filter with no matches", async t => {
+  const page = await open(t);
+  await page.keyboard.press("Tab");
+  assert.ok(await button(page, "Skip to review").evaluate(el => el === document.activeElement));
+  await page.keyboard.press("Enter");
+  assert.ok(await page.locator("main").evaluate(el => el === document.activeElement));
+  await page.keyboard.press("Tab");
+  assert.ok(await button(page, "Change review 1").evaluate(el => el === document.activeElement));
+  const filter = page.getByLabel("Filter artifact type");
+  await filter.selectOption("spec");
+  assert.equal(await page.locator(".review-context, .decision").count(), 0);
+  await button(page, "Show all types").press("Enter");
+  assert.equal(await filter.inputValue(), "all");
+  assert.ok(await filter.evaluate(el => el === document.activeElement));
+  assert.equal(await decision(page).inputValue(), "Pending");
+  await importComparison(page, { ...cricket, artifacts: [] }, tournament.requirements);
+  assert.match(await page.locator(".empty-links").innerText(), /Check for missing links/);
+  assert.equal(await page.locator(".review-context, .decision").count(), 0);
+  await button(page, /^R1/).click();
+  assert.doesNotMatch(await page.locator(".empty-links").innerText(), /Check for missing links/);
+});
+
+test("example actions, citation guidance and decisions fit from narrow phones through desktop", async t => {
+  const page = await open(t);
+  for (const width of [1440, 1024, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: width < 600 ? 844 : 900 });
+    await noOverflow(page);
+    assert.ok(await page.getByRole("link", { name: /demo PR #1/ }).isVisible());
+    assert.ok(await page.locator(".example-question").isVisible());
+    const select = await decision(page).boundingBox();
+    assert.ok(select && select.x >= 0 && select.x + select.width <= width);
+    if (width === 390) assert.ok(select.y + select.height <= 844);
+  }
+  await clarify(page);
+  await noOverflow(page);
+});
 
 test("desktop comparison shows only the exception, T2, and two separate historical issues", async t => {
   const page = await open(t);
