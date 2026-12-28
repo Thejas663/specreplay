@@ -1,63 +1,55 @@
-# GitHub Pages deployment plan
+# SpecReplay on GitHub Pages
 
-**Status at Prompt 08B — verified locally and in CI, not deployed.** GitHub Pages is disabled. [SpecReplay CI](../.github/workflows/ci.yml) has read-only repository access and runs verification only. There is no deployment workflow.
+**[Open the public workspace](https://thejas663.github.io/specreplay/)**
 
-## Build and verify
+The [first deployment](https://github.com/Thejas663/specreplay/actions/runs/52296599034) published [`e2f72ea51af7af2f183137ae2edd4cdb6eb9482c`](https://github.com/Thejas663/specreplay/commit/e2f72ea51af7af2f183137ae2edd4cdb6eb9482c) on 2026-12-28. All 11 public files matched the verified artifact byte for byte. [Live verification](PROGRESS.md#09a--public-deployment--2026-12-28) covered fresh Chromium, Firefox and WebKit sessions.
 
-Use Node 24 from `.nvmrc` and the locked dependencies. In a clean checkout, run the following from the repository root.
+## Configuration
+
+| Setting | Value |
+| --- | --- |
+| Repository and source | `Thejas663/specreplay` · GitHub Actions · HTTPS enforced |
+| Trigger | Manual `workflow_dispatch` on `main` only |
+| Build | Ubuntu, Node 24 from `.nvmrc`, `npm ci --ignore-scripts` |
+| Project base | `/specreplay/` |
+| Artifact | `github-pages` containing `index.html` and `assets/` directly from `build/pages/` |
+| Deploy job | Protected `github-pages` environment, branch `main` only, no tags |
+
+[Standard CI](../.github/workflows/ci.yml) checks changes without publishing. The separate [deployment workflow](../.github/workflows/deploy-pages.yml) pins official actions to full commit SHAs. The build job has `contents: read` and checks out the dispatched commit without persisting credentials. Only the dependent deploy job receives `pages: write` and `id-token: write`. It deploys the same run's artifact without rebuilding or checking out source.
+
+## Verify a candidate locally
+
+Use Node 24 in a clean checkout. These commands reproduce the checks on Linux.
 
 ```sh
 npm ci --ignore-scripts
 npm run check
 npm run demo
-npm run build
-npm run build:pages
+NODE_ENV=production npm run build
+NODE_ENV=production npm run build:pages
 npx playwright install --with-deps chromium
 npm run test:browser
 npm run test:pages
 ```
 
-| Command | Base | Result |
-| --- | --- | --- |
-| `npm run dev` | `/` | Development server on loopback |
-| `npm run build` | `/` | Root-hosted files in `dist/` |
-| `npm run build:pages` | `/specreplay/` | Project site in `build/pages/` |
+`npm run dev` and the `dist/` build use `/`. The [Pages configuration](../vite.pages.config.ts) forces production even if the parent process uses development mode, ignores local environment files and disables copying `public/`. The workflow requires `build/pages/` to be absent before building. It uploads only this directory after all checks pass. Never upload a local build or add a second `specreplay/` directory inside the artifact.
 
-The [Pages configuration](../vite.pages.config.ts) sets the [Vite project base](https://vite.dev/guide/static-deploy.html#github-pages) and disables copying arbitrary files from `public/`. The output directory contains `index.html` and `assets/` directly. Uploading `dist/` would send asset requests to the domain root. Nesting the output inside a second `specreplay/` directory would duplicate the project path.
+The [Pages tests](../tests/pages/site.test.ts) check the file inventory, reject development diagnostics and checkout paths, then serve the output only under `/specreplay/` on loopback. Chromium loads and refreshes the page. Checks cover the script, stylesheet, SVG favicon and all Inter font subsets.
 
-Run `npm run test:pages` **after** rebuilding. The [tests](../tests/pages/site.test.ts) check the file inventory and mount the actual output only at `/specreplay/` on a temporary HTTP server. Chromium loads and refreshes the workspace. The checks exercise the script, stylesheet, SVG favicon and all Inter fonts, including subsets the example normally skips. The server returns 404 outside the mount and shuts down after testing.
+## Redeploy
 
-## Intended hosting configuration
-
-| Setting | Planned value |
-| --- | --- |
-| Repository and ref | `Thejas663/specreplay`, verified commit on `main` |
-| Project URL | `https://thejas663.github.io/specreplay/` |
-| Pages source | GitHub Actions |
-| Build artifact | Contents of `build/pages/` only |
-| Deployment environment | `github-pages`, restricted to `main` |
-
-## Future deployment steps
-
-Deployment requires a separate owner request. Keep pull requests and verification jobs read-only.
-
-1. Confirm the selected commit passed all checks. Record its full SHA and the previous working deployment, if any.
-2. In the repository's **Settings → Pages**, select **GitHub Actions** as the source. Configure the `github-pages` environment to accept deployments from `main`.
-3. Follow [GitHub's custom workflow guidance](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages) in a separate workflow. Start with a manual run restricted to `main`. Pin official actions to verified full commit SHAs. Build and test from the locked checkout with `contents: read`. Pass the verified `build/pages/` directory to `actions/upload-pages-artifact`.
-4. Make the deploy job depend on the successful build and use the `github-pages` environment. Grant only that job `pages: write` and `id-token: write`. Use `actions/deploy-pages` and record the returned page URL, run and SHA.
-5. In a fresh browser, load and refresh the project URL. Check HTTP status and content types, R2/T2, mobile update visibility and the two historical issues. Use synthetic data to verify JSON save and resume, Markdown export and reset. Check that review actions generate no network traffic.
+1. Verify the intended `main` SHA and its successful [CI run](https://github.com/Thejas663/specreplay/actions/workflows/ci.yml). Record the currently live SHA for rollback.
+2. Open [Deploy SpecReplay to GitHub Pages](https://github.com/Thejas663/specreplay/actions/workflows/deploy-pages.yml), select **Run workflow** and choose `main`. The equivalent command is `gh workflow run deploy-pages.yml --repo Thejas663/specreplay --ref main`.
+3. Check that the dispatched SHA matches the candidate. Wait for **build** and **deploy** to succeed. Record the run, SHA and environment URL.
+4. Open that URL in a fresh signed-out browser and refresh it. Check HTTP status, content types and artifact bytes. Exercise R2/T2, historical issues, mobile follow-up, JSON save and resume, Markdown export, editing and reset with synthetic data. Confirm that review actions cause no uploads.
 
 ## Rollback
 
-If verification fails before deployment, leave the current site untouched. If a deployment fails its live checks, use the previous verified artifact if still available, or rebuild its exact SHA with its lockfile. Repeat the project-path tests and redeploy that artifact through the same protected environment. Recheck the site in a fresh browser. If the first deployment has no working predecessor, the owner can unpublish the site until a fix passes verification. No branch rewrite is needed.
-
-## Privacy and distribution
-
-The [08B verification record](PROGRESS.md#08b--production-readiness--2026-12-28) covers the generated files and module graph. The site includes the synthetic cricket and tournament inputs. It needs no Node runtime, MCP connection, credentials, remote fonts or analytics. Hosting serves public static assets. Local JSON imports, edits and exports stay in the browser. The optional PR link opens GitHub only when followed. The npm package remains private.
+A failed build cannot publish. If a live deployment needs rollback, restore the last verified application and build configuration in a new revert or corrective commit on `main`. Preserve unrelated changes. Wait for CI, dispatch the workflow again and repeat the live checks. This rebuilds from the restored source and keeps the branch history intact. If the first deployment must be withdrawn before a fix is available, the owner can [unpublish the site](https://github.com/Thejas663/specreplay/settings/pages).
 
 ## Known limitations
 
-- Local and CI checks cannot verify the future host's routing, cache or link previews. A repository rename or custom domain requires rechecking the Vite base and the preview URL in [index.html](../index.html).
-- Rolldown warns about `"use client"` in Lucide's `Icon.mjs` and `context.mjs`. This app renders entirely in the browser, so there is no [React Server Component boundary](https://react.dev/reference/rsc/use-client) to preserve. Both warnings remain visible. Reassess if server rendering is introduced.
-- Refresh starts a fresh example. Explicitly save review JSON and confirm the download before leaving. Exported files are plain text. Browser exit prompts and disk writes cannot be guaranteed.
-- An exact quote establishes a text match. A reviewer still checks meaning, unsupported expectations and coverage.
+- GitHub serves public files. Imported JSON, edits, notes and export generation stay in the browser. The PR link opens GitHub when followed. The npm package remains private and the read-only MCP server runs locally.
+- Reloading starts a fresh example. Save and confirm JSON before leaving. Exports are plain text. Browser exit prompts and disk writes cannot be guaranteed.
+- Both builds retain Lucide's two `"use client"` directive warnings. The browser-only workspace has no [React Server Component boundary](https://react.dev/reference/rsc/use-client).
+- Exact quotation confirms a text match. A reviewer still checks meaning, unsupported expectations and coverage.

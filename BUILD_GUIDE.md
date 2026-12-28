@@ -2,7 +2,7 @@
 
 Build a developer tool that answers one question after a requirement changes. Which generated tests and specifications should a reviewer revisit, and why?
 
-**Prompt 08B is complete. Prompt 09A is next.** The [Pages build](docs/DEPLOYMENT.md) passed local and CI checks. GitHub Pages remains disabled. Keep the folder, package name and MCP server identifier stable.
+**Prompt 09A is complete. Prompt 09B is next.** The [public workspace](https://thejas663.github.io/specreplay/) is live. See [deployment and rollback](docs/DEPLOYMENT.md). Keep the folder, package name and MCP server identifier stable.
 
 | Milestone | Ship when |
 | --- | --- |
@@ -19,6 +19,7 @@ Build a developer tool that answers one question after a requirement changes. Wh
 | 07C · Live demonstration | Complete. Both workflows passed on [draft PR #1](https://github.com/Thejas663/specreplay/pull/1). The owner's screenshot of the published summary matched the CLI replay. |
 | 08A · First-visit clarity | Complete. The workspace explains each affected pair beside the decision. All 139 tests passed. |
 | 08B · Production readiness | Complete. All 142 tests passed. The project-path build is verified for a future deployment. |
+| 09A · Public deployment | Complete. All 143 tests passed. The public files matched the deployment artifact and three browser engines passed the live checks. |
 
 The first usable product is 02–04. Keep raw study runs, model comparisons and scoring in the research workflow. The product can review exported inputs from either workflow.
 
@@ -149,6 +150,10 @@ The [workspace](README.md#run-the-browser-workspace) opens directly on R2 and T2
 ## Prompt 08B · Final production readiness
 
 Local development and `npm run build` still use the root path. Run `npm run build:pages` followed by `npm run test:pages` to verify the isolated `/specreplay/` build in `build/pages/`. [Ubuntu CI](https://github.com/Thejas663/specreplay/actions/runs/52292129619) verified both builds and the new regression checks. See the [browser results](docs/PROGRESS.md#08b--production-readiness--2026-12-28) and [deployment and rollback plan](docs/DEPLOYMENT.md). No deployment workflow was added.
+
+## Prompt 09A · Official public deployment
+
+The [manual Pages workflow](.github/workflows/deploy-pages.yml) deployed `e2f72ea` from `main` in [run 52296599034](https://github.com/Thejas663/specreplay/actions/runs/52296599034). The build uses a clean checkout and production mode. Only the deploy job can publish its verified artifact. See [live verification and screenshots](docs/PROGRESS.md#09a--public-deployment--2026-12-28). Future pushes run standard CI without deploying.
 
 ## Recovery prompt
 

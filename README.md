@@ -1,6 +1,8 @@
 # SpecReplay
 
-SpecReplay is a local review tool that shows which specifications and tests to revisit when a requirement changes. It follows explicit citations, compares the complete text of each rule and keeps previous citation problems separate from new review work.
+**[Open the live SpecReplay demo](https://thejas663.github.io/specreplay/)** · [Example pull request](https://github.com/Thejas663/specreplay/pull/1) · [Deployment record](docs/DEPLOYMENT.md)
+
+SpecReplay shows which specifications and tests to revisit when a requirement changes. It follows explicit citations, compares the complete text of each rule and keeps previous citation problems separate from new review work. The demo opens with synthetic data. Files you import stay in your browser.
 
 Run the [CLI](docs/CLI.md) against local files, record decisions in the React workspace or call the read-only MCP tools `audit_trace` and `review_changes` from an editor. All three use the same [TypeScript core](docs/ARCHITECTURE.md).
 
@@ -58,9 +60,9 @@ npm run dev
 
 Open [the local workspace](http://127.0.0.1:5173/) or the loopback URL printed by Vite if that port is occupied. The browser processes your files locally without an MCP process or an upload. Save a review file before leaving the tab. Reloading opens a fresh example.
 
-![R2 adds a tournament exception. T2 still quotes R2 exactly. The reviewer must check whether the rule supports a refund.](docs/screenshots/08b/initial_desktop.png)
+![The live workspace shows R2's tournament exception beside T2's matching quote and the question about refunds.](docs/screenshots/09a/desktop.png)
 
-[Mobile workspace](docs/screenshots/08b/initial_mobile.png) · [Completed review with one update to make](docs/screenshots/08b/follow_up_mobile.png) · [Sample Markdown report](examples/tournament-review.md)
+[Live mobile workspace](docs/screenshots/09a/mobile.png) · [Completed review with one update to make](docs/screenshots/09a/mobile_follow_up.png) · [Sample Markdown report](examples/tournament-review.md)
 
 ### Review a change
 
@@ -125,13 +127,13 @@ npm run build:pages
 npm run test:pages
 ```
 
-The [GitHub Pages build](docs/DEPLOYMENT.md) targets `/specreplay/` and writes to `build/pages/`. The Pages tests serve those files on loopback with no root fallback. **Deployment is planned. GitHub Pages is disabled.**
+The [GitHub Pages build](docs/DEPLOYMENT.md) targets `/specreplay/` and writes to `build/pages/`. The Pages tests serve those files on loopback with no root fallback. A separate [manual workflow](.github/workflows/deploy-pages.yml) builds, verifies and deploys from `main`. Pushing a commit runs CI without updating the public site.
 
 [SpecReplay CI](.github/workflows/ci.yml) runs these checks on Ubuntu for pushes and pull requests to `main`, with manual runs also available. [View GitHub Actions runs](https://github.com/Thejas663/specreplay/actions/workflows/ci.yml).
 
 The separate [PR workflow](.github/workflows/specreplay-review.yml) writes an advisory impact summary to GitHub Actions. It skips unchanged traces and fails on invalid comparisons.
 
-The 142 tests include 103 unit and integration tests, 37 Chromium workspace tests and two Pages checks. Git is required for the isolated revision fixtures. Both builds emit two [Lucide directive warnings](docs/DEPLOYMENT.md#known-limitations). See the [verification log](docs/PROGRESS.md) for production browser checks and [performance measurements](docs/PERFORMANCE.md) for large comparisons.
+The 143 tests include 103 unit and integration tests, 37 Chromium workspace tests and three Pages checks. Git is required for the isolated revision fixtures. Both builds emit two [Lucide directive warnings](docs/DEPLOYMENT.md#known-limitations). See the [verification log](docs/PROGRESS.md) for production browser checks and [performance measurements](docs/PERFORMANCE.md) for large comparisons.
 
 ### MCP demo
 
