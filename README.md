@@ -58,18 +58,20 @@ npm run dev
 
 Open [the local workspace](http://127.0.0.1:5173/) or the loopback URL printed by Vite if that port is occupied. The browser processes your files locally without an MCP process or an upload. Save a review file before leaving the tab. Reloading opens a fresh example.
 
-![A reviewer asks about T2's refund while its quotation still matches](docs/screenshots/review_desktop.png)
+![R2 adds a tournament exception. T2 still quotes R2 exactly and awaits a review decision.](docs/screenshots/08a/initial_desktop.png)
 
-[Mobile workspace](docs/screenshots/review_mobile.png) · [Sample Markdown report](examples/tournament-review.md)
+[Mobile workspace](docs/screenshots/08a/initial_mobile.png) · [Completed review on desktop](docs/screenshots/08a/completed_desktop.png) · [Completed review on mobile](docs/screenshots/08a/completed_mobile.png) · [Sample Markdown report](examples/tournament-review.md)
 
 ### Review a change
 
-1. The [cricket trace](examples/cricket.json) opens alongside the [tournament proposal](examples/tournament-requirements.json). R2 adds an exception. Only T2 needs review. **Quote still matches** confirms the quoted words survived the change.
+1. The **Built-in example** opens [the cricket trace](examples/cricket.json) alongside [the tournament proposal](examples/tournament-requirements.json). R2 adds an exception outside T2's exact quote. Read **Why review?** beneath the quote and decide whether the refund expectation still applies. The example question and [PR #1](https://github.com/Thejas663/specreplay/pull/1) link stay out of imported and edited comparisons.
 2. In T2, set **Reviewer decision** to **Needs clarification**. Choose **Add note** and enter “Does the refund apply to tournament bookings?” The evidence status stays the same. Progress shows one reviewed pair and one unresolved question.
 3. Select **Export → Export Markdown report** for a pull request. Choose **Export → Save review JSON** to keep a resumable copy. Check your downloads, then select **I saved the file**. To reopen it, use **Import JSON → Saved review**, choose the file and select **Resume review**.
 4. Edit R2, replace 24 with 12 and confirm **Apply and clear review**. T2 returns to **Pending**, the old note disappears and the quote now mismatches. **… → Restore original** removes the change from the queue. **Existing issues** still shows T3's previous mismatch and T4's missing R9.
 
-Use **+** to add a proposed requirement and **…** to remove one. **Changed** includes additions and removals. Press `/` outside fields and dialogs to search IDs or text in either snapshot. Use arrow keys in the list, Enter to select and Escape to dismiss a dialog. On narrow screens **Requirements** opens the list. Expand a card to see all its quotes, change the decision or edit the optional note (up to 2,000 characters). **Clear** removes both the decision and note after confirmation.
+Use **+** to add a proposed requirement and **…** to remove one. **Changed** includes additions and removals. Expand a card to see all its quotes, change the decision or edit the optional note (up to 2,000 characters). **Clear** removes both the decision and note after confirmation.
+
+The first keyboard control, **Skip to review**, moves focus past the header and requirement list. Press `/` outside fields and dialogs to search IDs or text in either snapshot. Use arrow keys in the list, Enter to select and Escape to dismiss a dialog. On narrow screens **Requirements** opens the list.
 
 ### Large comparisons
 
@@ -125,7 +127,7 @@ npm run test:browser
 
 The separate [PR workflow](.github/workflows/specreplay-review.yml) writes an advisory impact summary to GitHub Actions. It skips unchanged traces and fails on invalid comparisons.
 
-The suite includes 98 unit and integration tests and 30 Chromium tests, including imports from both CLI review commands. Git is required for the isolated revision fixtures. The build emits two Lucide directive warnings. See the [verification log](docs/PROGRESS.md) for clean installs and production browser checks, and [performance measurements](docs/PERFORMANCE.md) for large comparisons.
+The suite includes 103 unit and integration tests and 36 Chromium tests, including imports from both CLI review commands. Git is required for the isolated revision fixtures. The build emits two Lucide directive warnings. See the [verification log](docs/PROGRESS.md) for clean installs and production browser checks, and [performance measurements](docs/PERFORMANCE.md) for large comparisons.
 
 ### MCP demo
 

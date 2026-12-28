@@ -173,8 +173,24 @@ At the end of 07A, the CLI supported local reviews only. It follows explicit evi
 - The [local replay](PR_REVIEW.md#tournament-demonstration) found one pending pair, R2/T2, and zero affected specifications. T2 kept an exact quote. T3's mismatch and T4's unknown reference stayed historical. Semantic review is required. The production workspace in Chromium, Firefox and WebKit imported the merge review, exported a decision and note, then restored both on re-import.
 - **Closed 2026-12-28.** The repository owner supplied an authentic screenshot of the published summary for [run 51995651815](https://github.com/Thejas663/specreplay/actions/runs/51995651815). Visual comparison with the independent CLI replay confirmed all three tables, both revision IDs, counts, before and after citation statuses, historical issues and the semantic review warning. Verification relied on the owner-supplied screenshot. The agent had no direct browser access to the published summary. The screenshot remains outside the repository.
 
+## 08A · First-visit clarity · 2026-12-28
+
+- Inspected the running workspace before editing. The original hint sat below the decision and described the whole requirement, even when a filter hid some evidence. At 390 × 844 the decision was partly below the fold. The header did not identify the built-in data.
+- In `3f63294`, [App](../web/App.tsx) labels the example and links to [draft PR #1](https://github.com/Thejas663/specreplay/pull/1). [Review](../web/Review.tsx) places a [citation explanation](../web/workspace.ts) beside each affected test or specification. Only the untouched example asks about tournament refunds. Imports, resumed reviews and proposal edits receive no example question. Decisions and notes start empty.
+- [Review controls](../web/ReviewControls.tsx) distinguish reviewed pairs from unresolved questions and follow-up updates. The [workspace](../web/styles.css) and [control styles](../web/controls.css) keep the initial decision visible at 390 × 844. A 320 × 844 screen still needs a short vertical scroll. Keyboard users can skip to the review and clear an empty type filter without losing focus.
+- On Node 24.12.0, `npm run check` passed both TypeScript checks and 103 Node tests. `npm run test:browser` passed 36 Chromium tests. Five new [unit tests](../tests/workspace.test.ts) and six [browser tests](../tests/browser/workspace.test.ts) cover surviving, lost, repaired and mixed quotes, removals, example identity, decisions, empty states and navigation. `npm run demo` verified both stdio tools. `npm run build` passed with the two existing Lucide warnings.
+- Tested the production build on loopback in Chromium, Firefox and WebKit at 1440, 1024, 768, 390 and 320 px. All 15 combinations passed keyboard navigation, filter recovery, clarification, update, JSON export, explicit save confirmation and matching-input import checks. WebKit used Option-Tab for full keyboard navigation on macOS. No horizontal overflow, console errors or unexpected external requests were observed.
+- [Ubuntu CI for 3f63294](https://github.com/Thejas663/specreplay/actions/runs/52281893650) passed both TypeScript checks, all 139 tests with no skips, the stdio demo and the build. No release blocker remains for this milestone.
+
+The Chromium captures use the synthetic example. For the completed review, Playwright selected **Update needed** and entered a note through the workspace controls. Mobile uses 390 × 844 for the comparison and 390 × 1040 to show the entire note.
+
+| Workspace | Before | Initial review | Completed review |
+| --- | --- | --- | --- |
+| Desktop | [Original](screenshots/08a/before_desktop.png) | [Pending](screenshots/08a/initial_desktop.png) | [Update needed](screenshots/08a/completed_desktop.png) |
+| Mobile | [Original](screenshots/08a/before_mobile.png) | [Pending](screenshots/08a/initial_mobile.png) | [Update needed](screenshots/08a/completed_mobile.png) |
+
 ## Remaining milestones
 
-- [ ] **Next · Prompt 08A**. Refine the workspace and clarify the first review.
+- [ ] **Next · Prompt 08B**. Not started.
 
 For each completed milestone record date, changed files, actual commands and results, blockers and the next prompt number.

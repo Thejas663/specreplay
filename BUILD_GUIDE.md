@@ -2,7 +2,7 @@
 
 Build a developer tool that answers one question after a requirement changes. Which generated tests and specifications should a reviewer revisit, and why?
 
-**Prompt 07C is complete. Prompt 08A is next.** The [verification log](docs/PROGRESS.md) records the live PR runs and the owner-supplied evidence. Keep the folder, package name and MCP server identifier stable.
+**Prompt 08A is complete. Prompt 08B is next.** The [verification log](docs/PROGRESS.md) records the live PR evidence and the production browser checks. Keep the folder, package name and MCP server identifier stable.
 
 | Milestone | Ship when |
 | --- | --- |
@@ -17,6 +17,7 @@ Build a developer tool that answers one question after a requirement changes. Wh
 | 07A · Local CLI | Complete. The CLI audits traces, compares requirements and prepares pending reviews for the browser. All 111 local tests passed. |
 | 07B · Automated requirement review | Implemented and verified locally with 128 passing tests. |
 | 07C · Live demonstration | Complete. Both workflows passed on [draft PR #1](https://github.com/Thejas663/specreplay/pull/1). The owner's screenshot of the published summary matched the CLI replay. |
+| 08A · First-visit clarity | Complete. The workspace explains each affected pair beside the decision. All 139 tests passed. |
 
 The first usable product is 02–04. Keep raw study runs, model comparisons and scoring in the research workflow. The product can review exported inputs from either workflow.
 
@@ -139,6 +140,10 @@ The [PR workflow](docs/PR_REVIEW.md) runs the trusted base reviewer against two 
 ## Prompt 07C · Live demonstration
 
 [Requirement Review](https://github.com/Thejas663/specreplay/actions/runs/51995651815) executed the analysis step on the tournament exception. [Standard CI](https://github.com/Thejas663/specreplay/actions/runs/51995651773) passed separately. The [reproduced comparison](docs/PR_REVIEW.md#tournament-demonstration) retained T2's exact quote and left the refund question to a reviewer. Keep the demonstration PR open as a draft.
+
+## Prompt 08A · Product experience and first-visit clarity
+
+The [workspace](README.md#run-the-browser-workspace) opens directly on R2 and T2. The built-in example asks about the refund without suggesting a decision. Imported and edited comparisons use only their own citation results. The production build passed review and keyboard checks at five widths in Chromium, Firefox and WebKit. See the [verification log and screenshots](docs/PROGRESS.md#08a--first-visit-clarity--2026-12-28).
 
 ## Recovery prompt
 

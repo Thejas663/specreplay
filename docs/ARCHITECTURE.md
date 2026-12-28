@@ -63,6 +63,10 @@ The audit command calls `auditTrace`. Review starts a shared session with `start
 
 [App.tsx](../web/App.tsx) starts with the synthetic example. [input.ts](../web/input.ts) rejects invalid UTF-8 and applies textarea edits to the original string to preserve untouched line endings. [workspace.ts](../web/workspace.ts) handles filtering, selection, paging and citation labels.
 
+Only startup and **Reset example** use the original example object. An import, a resumed review or a proposal edit creates a separate input, even when its text matches the example. This keeps the demonstration label and PR link tied to the built-in data. The refund question appears only for the built-in R2/T2 pair with no reviewer records.
+
+For each affected pair, `reviewReason` in [workspace.ts](../web/workspace.ts) uses the artifact kind and the comparison's before and after citation statuses. [Review.tsx](../web/Review.tsx) associates the explanation with the decision control. These messages neither set decisions nor enter saved files. Progress still comes from the [review records](../src/decisions.ts).
+
 [ReviewControls.tsx](../web/ReviewControls.tsx) requests browser downloads. The exit warning stays active for unsaved edits until the reviewer confirms the current JSON revision. The app cannot verify disk writes or guarantee a browser exit prompt. There is no autosave or server-side history.
 
 [diff.ts](../web/diff.ts) bounds word highlighting at 256 token edits. [Review.tsx](../web/Review.tsx) shows both full texts if a replacement exceeds that budget. Historical issues use pages of at most 40 citations, keeping each artifact's evidence for one rule together. These limits affect presentation only. See the [benchmark method and results](PERFORMANCE.md).
