@@ -92,7 +92,7 @@ C • Tournament exception added to the original policy
 
 ## 06A.1 · P1 audit fixes complete · 2026-12-26
 
-Reproduced all three findings from the read-only audit of `812c684` before fixing them. The regression cases are in `tests/workspace.test.ts` and `tests/browser/workspace.test.ts`. Updated the [local file guidance](../README.md#local-files-and-stale-decisions).
+Reproduced all three findings from the read-only audit of `812c684` before fixing them. The regression cases are in `tests/workspace.test.ts` and `tests/browser/workspace.test.ts`. Updated the [local file guidance](WORKSPACE.md#local-files-and-stale-decisions).
 
 - **Imports** (`1a547fd`). `File.text()` replaced different malformed bytes with identical characters. `web/input.ts` now decodes bytes with fatal UTF-8 validation before parsing all three file types. Tests distinguish read, encoding, syntax and schema errors, preserve open work on failure and accept a BOM, multilingual text, emoji and literal U+FFFD.
 - **Editing** (`1e3f7b2`). The textarea converted CRLF to LF outside the edit. `web/Dialogs.tsx` and `web/input.ts` now apply edits to the exact source using the caret and unchanged text. Tests cover repeated lines, mixed endings, insertions, deletions, unchanged submissions, stored length and JSON round trips. Appending text preserves an exact multiline quote. Editing the quote produces a mismatch.
@@ -208,8 +208,14 @@ The Chromium captures use the synthetic example. For the completed review, Playw
 - Fresh signed-out Chromium 151, Firefox 153 and WebKit 26.5 contexts passed at 1440, 1024, 768, 390 and 320 px. Verified load and refresh, keyboard access, R2/T2's exact quote and explanation, T3's mismatch, T4's unknown requirement, synthetic imports, decisions, notes, visible mobile follow-up, Markdown export, JSON confirmation and resume, stale-decision clearing after a 24-to-12-hour edit and reset. No console errors, horizontal overflow, unexpected requests or review-data uploads were observed. The demo link opened [draft PR #1](https://github.com/Thejas663/specreplay/pull/1) in a new tab with HTTP 200. It remains open and unmerged.
 - Captured the live [desktop](screenshots/09a/desktop.png), [mobile](screenshots/09a/mobile.png) and [mobile review with a synthetic note](screenshots/09a/mobile_follow_up.png) in Chromium. See [redeployment, rollback and known limitations](DEPLOYMENT.md). No deployment blocker remains.
 
+## 09B · Repository presentation and first release · 2026-12-29
+
+- Reorganized the [overview](../README.md) around the live tournament example. The [workspace guide](WORKSPACE.md), [MCP contracts](MCP.md), [CLI examples](CLI.md) and [PR review guide](PR_REVIEW.md) retain the detailed instructions. Updated the public repository description, website and 12 topics.
+- Captured a 38-second silent walkthrough in Chromium on the deployed site with synthetic data. It shows the surviving quote, clarification and note, the 24-to-12-hour edit, the warning, T2 returning to Pending and the two historical issues. FFmpeg decoded the complete H.264 file and Chromium played all 950 frames without drops. The [1280 × 640 preview](assets/social-preview.png) uses the original mark and a capture of the live comparison.
+- A clean Git archive on Node 24.12.0 passed `npm ci --ignore-scripts`, `npm run check` (103), `npm run demo` (both stdio tools), `npm run build`, `npm run build:pages`, `npm run test:browser` (37) and `npm run test:pages` (3). All 143 tests passed without skips. Both builds retain the two [Lucide warnings](DEPLOYMENT.md#known-limitations). Verified local startup, CLI audit, comparison, saved review creation and configuration output. Only documentation and the preview image changed.
+
 ## Remaining milestones
 
-- [ ] **Next · Prompt 09B**. Not started.
+- [ ] **Prompt 09B**. Verify the release commit in Ubuntu CI before publishing `v0.1.0` and checking the public recording.
 
 For each completed milestone record date, changed files, actual commands and results, blockers and the next prompt number.

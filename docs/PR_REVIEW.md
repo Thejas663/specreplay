@@ -6,7 +6,7 @@
 
 The workflow monitors [traces/cricket.json](../traces/cricket.json). It starts with the original synthetic cancellation policy. Keep [examples](../examples) stable for regression tests. To monitor a different trace, establish a baseline on `main` first and set the workflow's `TRACE` path. The local command accepts one path per comparison.
 
-Both commits must contain a complete [trace](../README.md#contract-of-audit_trace) at that path, with at least one requirement and an artifacts array. Both snapshots undergo strict validation. The comparison uses **base requirements and base artifacts** plus **proposed requirements**. Edits to proposed artifacts cannot remove a prior citation from the review. To inspect newly authored evidence, audit the proposed trace separately.
+Both commits must contain a complete [trace](MCP.md#contract-of-audit_trace) at that path, with at least one requirement and an artifacts array. Both snapshots undergo strict validation. The comparison uses **base requirements and base artifacts** plus **proposed requirements**. Edits to proposed artifacts cannot remove a prior citation from the review. To inspect newly authored evidence, audit the proposed trace separately.
 
 The engine compares full text by requirement ID. Reordering rules or editing only artifacts leaves the queue empty. Changing or removing a requirement flags each previously linked artifact once for that requirement. Repeated citations retain their individual evidence positions. An addition has no previous links. An old mismatch can still identify a dependency. An unknown source ID stays a historical issue.
 

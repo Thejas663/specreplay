@@ -16,7 +16,7 @@ npm run --silent cli -- review --help
 | `audit` | `--input` [complete trace](../examples/cricket.json) | `text` (default), `json` |
 | `review` | `--previous` complete trace and `--next` [proposed requirements array](../examples/tournament-requirements.json) | `text` (default), `json`, `markdown`, `review-json` |
 
-The same [schemas and limits](../README.md#mcp-tool-contracts) apply to the CLI and MCP. Inputs must be valid UTF-8 JSON. A leading BOM is accepted. String values preserve Unicode, whitespace and line endings. An empty proposal (`[]`) removes every previous rule. Options are single-use. Unknown options and unsupported formats are errors.
+The same [schemas and limits](MCP.md#mcp-tool-contracts) apply to the CLI and MCP. Inputs must be valid UTF-8 JSON. A leading BOM is accepted. String values preserve Unicode, whitespace and line endings. An empty proposal (`[]`) removes every previous rule. Options are single-use. Unknown options and unsupported formats are errors.
 
 ```sh
 npm run --silent cli -- audit --input examples/cricket.json --format json
@@ -29,6 +29,16 @@ npm run --silent cli -- review --previous examples/cricket.json --next examples/
 - `markdown` produces the workspace's full report, including historical issues and pending follow-up.
 - `review-json` saves version 1 inputs and an empty decision list. Each affected pair starts Pending. Open the file with **Import JSON → Saved review → Resume review**. Record decisions in the workspace and export the updated review.
 - `--name` sets the review title for text, Markdown and saved reviews. It defaults to the previous trace's filename. It must be nonblank and at most 512 UTF-16 code units. The engine JSON is independent of this title.
+
+## Start a browser review
+
+```sh
+npm run --silent cli -- review --previous examples/cricket.json \
+  --next examples/tournament-requirements.json --name "Tournament bookings" \
+  --format review-json --output "Tournament review.json"
+```
+
+Open the file in the [workspace](WORKSPACE.md#review-a-change). Only R2 changed. T2 needs review even though its quote still matches. T3 and T4 remain separate historical issues.
 
 ## Output and automation
 
